@@ -190,11 +190,7 @@ class TravelBooking extends Model
      */
     public function seatClassBadge(): string
     {
-        return match(strtolower($this->seat_class ?: 'economy')) {
-            'vip' => '<span class="badge bg-warning text-dark border border-warning-subtle fw-bold"><i class="fas fa-crown text-dark me-1"></i>VIP</span>',
-            'business' => '<span class="badge bg-primary text-white fw-bold"><i class="fas fa-briefcase me-1"></i>Business</span>',
-            default => '<span class="badge bg-secondary-subtle text-secondary border fw-medium"><i class="fas fa-chair me-1"></i>Economy</span>'
-        };
+        return '<span class="badge bg-secondary-subtle text-secondary border fw-medium"><i class="fas fa-chair me-1"></i>Standard</span>';
     }
 
     /**

@@ -614,7 +614,7 @@ function onEditRoomTypeChanged() {
         }
     } else {
         const surcharge = opt ? (parseFloat(opt.dataset.surcharge) || 0) : 0;
-        const tripHotelDiff = parseFloat(@json(max(0, ($booking->trip?->price_with_hotel ?? 0) - ($booking->trip?->price_without_hotel ?? 0)))) || 0;
+        const tripHotelDiff = parseFloat(@json((float)($booking->trip?->price_with_hotel ?? 0))) || 0;
         const calculated = tripHotelDiff + surcharge;
         if (pInput) pInput.value = calculated.toFixed(2);
         if (mainHotel) mainHotel.value = calculated.toFixed(2);

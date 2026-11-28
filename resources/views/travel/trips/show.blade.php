@@ -177,9 +177,7 @@
                 </div>
                 <!-- Legend -->
                 <div class="d-flex gap-2 flex-wrap">
-                    <span class="badge bg-warning text-dark border border-warning-subtle extra-small"><i class="fas fa-crown text-dark me-1"></i> {{ __('VIP') }}</span>
-                    <span class="badge bg-primary text-white extra-small"><i class="fas fa-briefcase me-1"></i> {{ __('Business') }}</span>
-                    <span class="badge bg-success-subtle text-success border border-success-subtle extra-small"><i class="fas fa-chair me-1"></i> {{ __('Economy') }}</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle extra-small"><i class="fas fa-chair me-1"></i> {{ __('Available Seat') }}</span>
                     <span class="badge bg-danger text-white extra-small"><i class="fas fa-user me-1"></i> {{ __('Booked') }}</span>
                 </div>
             </div>
@@ -221,18 +219,6 @@
                                             $sNum = $seatCounter++;
                                             $isBooked = in_array($sNum, $bookedSeats, true);
                                             $b = $bookingsBySeat->get($sNum);
-                                            $sClass = $isBooked ? ($b?->seat_class ?: $trip->getSeatClass($sNum)) : $trip->getSeatClass($sNum);
-                                            $classStyle = match($sClass) {
-                                                'vip' => 'seat-vip',
-                                                'business' => 'seat-business',
-                                                default => 'seat-economy'
-                                            };
-                                            $classIcon = match($sClass) {
-                                                'vip' => 'fas fa-crown',
-                                                'business' => 'fas fa-briefcase',
-                                                default => 'fas fa-chair'
-                                            };
-                                            $classLabel = ucfirst($sClass);
                                         @endphp
                                         <div class="seat-wrapper position-relative" id="showSeatWrapper_{{ $sNum }}">
                                             @if($isBooked)
@@ -240,17 +226,17 @@
                                                    class="btn-seat seat-booked text-decoration-none"
                                                    data-bs-toggle="tooltip" 
                                                    data-bs-html="true"
-                                                   title="<strong>{{ __('Seat') }} #{{ $sNum }} ({{ $classLabel }})</strong><br>{{ $b->passenger_name }}<br>{{ $b->passenger_phone }}<br><span class='badge bg-warning'>{{ $b->package_type === 'with_hotel' ? __('With Hotel') : __('No Hotel') }}</span>">
+                                                   title="<strong>{{ __('Seat') }} #{{ $sNum }}</strong><br>{{ $b->passenger_name }}<br>{{ $b->passenger_phone }}<br><span class='badge bg-warning'>{{ $b->package_type === 'with_hotel' ? __('With Hotel') : __('No Hotel') }}</span>">
                                                     <span class="seat-num">{{ $sNum }}</span>
                                                     <i class="fas fa-user seat-icon"></i>
                                                 </a>
                                             @else
                                                 <a href="{{ route('travel.bookings.create', ['trip_id' => $trip->id, 'seat' => $sNum]) }}" 
-                                                   class="btn-seat {{ $classStyle }} text-decoration-none"
+                                                   class="btn-seat seat-economy text-decoration-none"
                                                    data-bs-toggle="tooltip"
-                                                   title="{{ __('Seat #') }}{{ $sNum }} [{{ $classLabel }}] - {{ __('Available (Click to Book)') }}">
+                                                   title="{{ __('Seat #') }}{{ $sNum }} - {{ __('Available (Click to Book)') }}">
                                                     <span class="seat-num">{{ $sNum }}</span>
-                                                    <i class="{{ $classIcon }} seat-icon"></i>
+                                                    <i class="fas fa-chair seat-icon"></i>
                                                 </a>
                                             @endif
                                         </div>
@@ -269,18 +255,6 @@
                                             $sNum = $seatCounter++;
                                             $isBooked = in_array($sNum, $bookedSeats, true);
                                             $b = $bookingsBySeat->get($sNum);
-                                            $sClass = $isBooked ? ($b?->seat_class ?: $trip->getSeatClass($sNum)) : $trip->getSeatClass($sNum);
-                                            $classStyle = match($sClass) {
-                                                'vip' => 'seat-vip',
-                                                'business' => 'seat-business',
-                                                default => 'seat-economy'
-                                            };
-                                            $classIcon = match($sClass) {
-                                                'vip' => 'fas fa-crown',
-                                                'business' => 'fas fa-briefcase',
-                                                default => 'fas fa-chair'
-                                            };
-                                            $classLabel = ucfirst($sClass);
                                         @endphp
                                         <div class="seat-wrapper position-relative" id="showSeatWrapper_{{ $sNum }}">
                                             @if($isBooked)
@@ -288,17 +262,17 @@
                                                    class="btn-seat seat-booked text-decoration-none"
                                                    data-bs-toggle="tooltip" 
                                                    data-bs-html="true"
-                                                   title="<strong>{{ __('Seat') }} #{{ $sNum }} ({{ $classLabel }})</strong><br>{{ $b->passenger_name }}<br>{{ $b->passenger_phone }}<br><span class='badge bg-warning'>{{ $b->package_type === 'with_hotel' ? __('With Hotel') : __('No Hotel') }}</span>">
+                                                   title="<strong>{{ __('Seat') }} #{{ $sNum }}</strong><br>{{ $b->passenger_name }}<br>{{ $b->passenger_phone }}<br><span class='badge bg-warning'>{{ $b->package_type === 'with_hotel' ? __('With Hotel') : __('No Hotel') }}</span>">
                                                     <span class="seat-num">{{ $sNum }}</span>
                                                     <i class="fas fa-user seat-icon"></i>
                                                 </a>
                                             @else
                                                 <a href="{{ route('travel.bookings.create', ['trip_id' => $trip->id, 'seat' => $sNum]) }}" 
-                                                   class="btn-seat {{ $classStyle }} text-decoration-none"
+                                                   class="btn-seat seat-economy text-decoration-none"
                                                    data-bs-toggle="tooltip"
-                                                   title="{{ __('Seat #') }}{{ $sNum }} [{{ $classLabel }}] - {{ __('Available (Click to Book)') }}">
+                                                   title="{{ __('Seat #') }}{{ $sNum }} - {{ __('Available (Click to Book)') }}">
                                                     <span class="seat-num">{{ $sNum }}</span>
-                                                    <i class="{{ $classIcon }} seat-icon"></i>
+                                                    <i class="fas fa-chair seat-icon"></i>
                                                 </a>
                                             @endif
                                         </div>
@@ -316,18 +290,6 @@
                                         $sNum = $seatCounter++;
                                         $isBooked = in_array($sNum, $bookedSeats, true);
                                         $b = $bookingsBySeat->get($sNum);
-                                        $sClass = $isBooked ? ($b?->seat_class ?: $trip->getSeatClass($sNum)) : $trip->getSeatClass($sNum);
-                                        $classStyle = match($sClass) {
-                                            'vip' => 'seat-vip',
-                                            'business' => 'seat-business',
-                                            default => 'seat-economy'
-                                        };
-                                        $classIcon = match($sClass) {
-                                            'vip' => 'fas fa-crown',
-                                            'business' => 'fas fa-briefcase',
-                                            default => 'fas fa-chair'
-                                        };
-                                        $classLabel = ucfirst($sClass);
                                     @endphp
                                     <div class="seat-wrapper flex-grow-1 text-center" id="showSeatWrapper_{{ $sNum }}">
                                         @if($isBooked)
@@ -335,17 +297,17 @@
                                                class="btn-seat seat-booked text-decoration-none w-100"
                                                data-bs-toggle="tooltip" 
                                                data-bs-html="true"
-                                               title="<strong>{{ __('Seat') }} #{{ $sNum }} ({{ $classLabel }})</strong><br>{{ $b->passenger_name }}<br><span class='badge bg-warning'>{{ $b->package_type === 'with_hotel' ? __('With Hotel') : __('No Hotel') }}</span>">
+                                               title="<strong>{{ __('Seat') }} #{{ $sNum }}</strong><br>{{ $b->passenger_name }}<br><span class='badge bg-warning'>{{ $b->package_type === 'with_hotel' ? __('With Hotel') : __('No Hotel') }}</span>">
                                                 <span class="seat-num">{{ $sNum }}</span>
                                                 <i class="fas fa-user seat-icon"></i>
                                             </a>
                                         @else
                                             <a href="{{ route('travel.bookings.create', ['trip_id' => $trip->id, 'seat' => $sNum]) }}" 
-                                               class="btn-seat {{ $classStyle }} text-decoration-none w-100"
+                                               class="btn-seat seat-economy text-decoration-none w-100"
                                                data-bs-toggle="tooltip"
-                                               title="{{ __('Seat #') }}{{ $sNum }} [{{ $classLabel }}] - {{ __('Available (Click to Book)') }}">
+                                               title="{{ __('Seat #') }}{{ $sNum }} - {{ __('Available (Click to Book)') }}">
                                                 <span class="seat-num">{{ $sNum }}</span>
-                                                <i class="{{ $classIcon }} seat-icon"></i>
+                                                <i class="fas fa-chair seat-icon"></i>
                                             </a>
                                         @endif
                                     </div>

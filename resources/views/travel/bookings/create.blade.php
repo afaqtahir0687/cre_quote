@@ -254,9 +254,8 @@
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="fw-bold text-dark small"><i class="fas fa-bus text-primary me-1"></i> {{ __('Bus Seat Layout') }}</span>
                         <div class="d-flex gap-1 flex-wrap">
-                            <span class="badge bg-warning text-dark border border-warning-subtle extra-small"><i class="fas fa-crown me-1 text-dark"></i> {{ __('VIP') }}</span>
-                            <span class="badge bg-primary text-white extra-small"><i class="fas fa-briefcase me-1"></i> {{ __('Business') }}</span>
-                            <span class="badge bg-success-subtle text-success border border-success-subtle extra-small"><i class="fas fa-chair me-1"></i> {{ __('Economy') }}</span>
+                            <span class="badge bg-light text-dark border extra-small"><i class="fas fa-chair me-1 text-primary"></i> {{ __('Available') }}</span>
+                            <span class="badge bg-primary text-white extra-small"><i class="fas fa-check-circle me-1"></i> {{ __('Selected') }}</span>
                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle extra-small"><i class="fas fa-lock me-1"></i> {{ __('Booked') }}</span>
                         </div>
                     </div>
@@ -484,6 +483,9 @@
                 <div class="row g-3 mb-3">
                     @php
                         $pkgType = old('package_type', 'with_hotel');
+                        $defHotelExp = ($pkgType === 'with_hotel' && $selectedSeat && $selectedTrip) 
+                            ? (float) ($selectedTrip->price_with_hotel ?? 0)
+                            : 0;
                     @endphp
                     <div class="col-md-6">
                         <label class="border rounded-3 p-3 d-flex align-items-start gap-3 h-100 cursor-pointer shadow-xs bg-white {{ $pkgType === 'with_hotel' ? 'border-success bg-success-subtle' : '' }}" 
@@ -548,7 +550,7 @@
                             </div>
                             <div class="input-group">
                                 <span class="input-group-text bg-success-subtle text-success fw-bold">{{ currency_symbol() }}</span>
-                                <input type="number" step="0.01" min="0" id="roomCategoryPriceInput" class="form-control font-monospace fw-bold text-success" placeholder="0.00" value="{{ old('hotel_expense', '0.00') }}" oninput="onRoomCategoryPriceInput(this.value)">
+                                <input type="number" step="0.01" min="0" id="roomCategoryPriceInput" class="form-control font-monospace fw-bold text-success" placeholder="0.00" value="{{ old('hotel_expense', number_format($defHotelExp, 2, '.', '')) }}" oninput="onRoomCategoryPriceInput(this.value)">
                             </div>
                         </div>
 
@@ -588,7 +590,7 @@
                             @php
                                 $initialFare = $selectedSeat ? ($selectedTrip?->getSeatFare($selectedSeat) ?? 100) : 0;
                             @endphp
-                            <input type="number" step="0.01" name="travel_fare" id="travelFareInput" class="form-control" value="{{ old('travel_fare', number_format($initialFare, 2, '.', '')) }}" required oninput="recalcBooking()">
+                            <input type="number" step="0.01" name="travel_fare" id="travelFareInput" class="form-control" value="{{ old('travel_fare', number_format($initialFare, 2, '.', '')) }}" required oninput="this.dataset.userEdited = 'true'; recalcBooking()">
                         </div>
                         <small class="text-primary extra-small fw-semibold d-block mt-1" id="fareMultiplierNote"></small>
                     </div>
@@ -599,10 +601,10 @@
                             <span class="input-group-text bg-light fw-bold">{{ currency_symbol() }}</span>
                             @php
                                 $defHotelExp = ($pkgType === 'with_hotel' && $selectedSeat && $selectedTrip) 
-                                    ? max(0, ($selectedTrip->price_with_hotel ?? 0) - ($selectedTrip->price_without_hotel ?? 0))
+                                    ? (float) ($selectedTrip->price_with_hotel ?? 0)
                                     : 0;
                             @endphp
-                            <input type="number" step="0.01" name="hotel_expense" id="hotelExpenseInput" class="form-control" value="{{ old('hotel_expense', number_format($defHotelExp, 2, '.', '')) }}" oninput="recalcBooking()">
+                            <input type="number" step="0.01" name="hotel_expense" id="hotelExpenseInput" class="form-control" value="{{ old('hotel_expense', number_format($defHotelExp, 2, '.', '')) }}" oninput="this.dataset.userEdited = 'true'; syncHotelFromBottom(this.value); recalcBooking()">
                         </div>
                         <small class="text-success extra-small fw-semibold d-block mt-1" id="hotelMultiplierNote"></small>
                     </div>
@@ -770,36 +772,6 @@
     background-color: #E8FBF4;
     border-color: #10B981;
     color: #047857;
-}
-
-.seat-class-vip {
-    background-color: #FEF3C7 !important;
-    border-color: #F59E0B !important;
-    color: #92400E !important;
-}
-.seat-class-vip:hover {
-    background-color: #F59E0B !important;
-    color: #FFFFFF !important;
-}
-
-.seat-class-business {
-    background-color: #EFF6FF !important;
-    border-color: #3B82F6 !important;
-    color: #1D4ED8 !important;
-}
-.seat-class-business:hover {
-    background-color: #3B82F6 !important;
-    color: #FFFFFF !important;
-}
-
-.seat-class-economy {
-    background-color: #E8FBF4 !important;
-    border-color: #10B981 !important;
-    color: #047857 !important;
-}
-.seat-class-economy:hover {
-    background-color: #10B981 !important;
-    color: #FFFFFF !important;
 }
 
 .seat-state-free:hover {
@@ -1050,18 +1022,17 @@
 
             const isNowBooked = !!s.is_booked;
             const wasBooked = btn.classList.contains('seat-state-booked');
-            const sClass = s.seat_class || 'economy';
             const sFare = parseFloat(s.seat_fare) || 0;
 
-            btn.dataset.seatClass = sClass;
+            btn.dataset.seatClass = 'standard';
             btn.dataset.seatFare = sFare;
 
             if (isNowBooked && !wasBooked) {
                 // Seat newly booked from another counter / branch!
-                btn.classList.remove('seat-state-free', 'seat-state-selected', 'seat-class-vip', 'seat-class-business', 'seat-class-economy');
+                btn.classList.remove('seat-state-free', 'seat-state-selected');
                 btn.classList.add('seat-state-booked');
                 btn.disabled = true;
-                btn.title = `{{ __("Seat") }} #${s.seat_number} [${sClass.toUpperCase()}] - {{ __("Booked by") }} ${s.passenger_name || 'Counter'}`;
+                btn.title = `{{ __("Seat") }} #${s.seat_number} - {{ __("Booked by") }} ${s.passenger_name || 'Counter'}`;
                 btn.innerHTML = `<span>${s.seat_number}</span><i class="fas fa-lock" style="font-size: 0.6rem;"></i>`;
                 btn.onclick = null;
 
@@ -1075,11 +1046,10 @@
             } else if (!isNowBooked && wasBooked) {
                 // Seat was freed / booking cancelled
                 btn.classList.remove('seat-state-booked');
-                btn.classList.add('seat-state-free', 'seat-class-' + sClass);
+                btn.classList.add('seat-state-free');
                 btn.disabled = false;
-                const iconClass = (sClass === 'vip') ? 'fa-crown' : (sClass === 'business' ? 'fa-briefcase' : 'fa-chair');
-                btn.title = `{{ __("Seat") }} #${s.seat_number} [${sClass.toUpperCase()}] - ${sFare > 0 ? sFare + ' SAR' : '{{ __("Available") }}'}`;
-                btn.innerHTML = `<span>${s.seat_number}</span><i class="fas ${iconClass}" style="font-size: 0.6rem;"></i>`;
+                btn.title = `{{ __("Seat") }} #${s.seat_number} - ${sFare > 0 ? sFare + ' SAR' : '{{ __("Available") }}'}`;
+                btn.innerHTML = `<span>${s.seat_number}</span><i class="fas fa-chair" style="font-size: 0.6rem;"></i>`;
                 btn.onclick = () => toggleSeat(s.seat_number);
             }
         });
@@ -1183,25 +1153,22 @@
         btn.className = 'seat-picker-btn';
 
         const isBooked = seatInfo && seatInfo.is_booked;
-        const seatClass = seatInfo ? (seatInfo.seat_class || 'economy') : 'economy';
         const seatFare = seatInfo ? (parseFloat(seatInfo.seat_fare) || 0) : 0;
-        btn.dataset.seatClass = seatClass;
+        btn.dataset.seatClass = 'standard';
         btn.dataset.seatFare = seatFare;
 
         if (isBooked) {
             btn.classList.add('seat-state-booked');
             btn.disabled = true;
-            btn.title = `{{ __("Seat") }} #${seatNum} [${seatClass.toUpperCase()}] - {{ __("Booked by") }} ${seatInfo.passenger_name}`;
+            btn.title = `{{ __("Seat") }} #${seatNum} - {{ __("Booked by") }} ${seatInfo.passenger_name}`;
             btn.innerHTML = `<span>${seatNum}</span><i class="fas fa-lock" style="font-size: 0.6rem;"></i>`;
         } else {
             btn.classList.add('seat-state-free');
-            btn.classList.add('seat-class-' + seatClass);
             if (selectedSeats.includes(seatNum)) {
                 btn.classList.add('seat-state-selected');
             }
-            const iconClass = (seatClass === 'vip') ? 'fa-crown' : (seatClass === 'business' ? 'fa-briefcase' : 'fa-chair');
-            btn.title = `{{ __("Seat") }} #${seatNum} [${seatClass.toUpperCase()}] - ${seatFare > 0 ? seatFare + ' SAR' : '{{ __("Available") }}'}`;
-            btn.innerHTML = `<span>${seatNum}</span><i class="fas ${iconClass}" style="font-size: 0.6rem;"></i>`;
+            btn.title = `{{ __("Seat") }} #${seatNum} - ${seatFare > 0 ? seatFare + ' SAR' : '{{ __("Available") }}'}`;
+            btn.innerHTML = `<span>${seatNum}</span><i class="fas fa-chair" style="font-size: 0.6rem;"></i>`;
             btn.onclick = () => toggleSeat(seatNum);
         }
 
@@ -1221,8 +1188,12 @@
 
     function clearAllSelectedSeats() {
         selectedSeats = [];
+        const fareInput = document.getElementById('travelFareInput');
+        if (fareInput) delete fareInput.dataset.userEdited;
         const hotelInput = document.getElementById('hotelExpenseInput');
         if (hotelInput) delete hotelInput.dataset.userEdited;
+        const topRoomPriceInput = document.getElementById('roomCategoryPriceInput');
+        if (topRoomPriceInput) topRoomPriceInput.value = '0.00';
         updateSelectedSeatsUI();
     }
 
@@ -1253,10 +1224,7 @@
             if (clearBtn) clearBtn.style.display = 'none';
         } else {
             const badges = selectedSeats.map(s => {
-                const btn = document.getElementById('seatBtn_' + s);
-                const sClass = btn?.dataset.seatClass || 'economy';
-                const badgeColor = sClass === 'vip' ? 'bg-warning text-dark' : (sClass === 'business' ? 'bg-primary text-white' : 'bg-success text-white');
-                return `<span class="badge ${badgeColor} fs-6 me-1">#${s} (${sClass.toUpperCase()})</span>`;
+                return `<span class="badge bg-primary fs-6 me-1">#${s}</span>`;
             }).join(' ');
             displayEl.innerHTML = badges;
             badgeEl.style.display = 'inline-block';
@@ -1473,28 +1441,27 @@
             if (count === 0) {
                 fareInput.value = '0.00';
                 hotelInput.value = '0.00';
+                const topRoomPriceInput = document.getElementById('roomCategoryPriceInput');
+                if (topRoomPriceInput && !topRoomPriceInput.matches(':focus')) {
+                    topRoomPriceInput.value = '0.00';
+                }
+                delete fareInput.dataset.userEdited;
+                delete hotelInput.dataset.userEdited;
                 if (noteEl) noteEl.innerText = '{{ __("Please click one or more seats on the bus map above to calculate fare.") }}';
                 if (hotelNoteEl) hotelNoteEl.innerText = '';
             } else {
-                let totalTravelFare = 0;
-                const classCounts = { vip: 0, business: 0, economy: 0 };
+                const unitTravelFare = isOneWay 
+                    ? (oneWayBase > 0 ? oneWayBase : roundTripBase * 0.5) 
+                    : roundTripBase;
+                const autoFare = unitTravelFare * count;
 
-                selectedSeats.forEach(s => {
-                    const btn = document.getElementById('seatBtn_' + s);
-                    const baseFare = parseFloat(btn?.dataset.seatFare) || roundTripBase;
-                    const fare = isOneWay ? Math.round(baseFare * ratio) : baseFare;
-                    const sClass = btn?.dataset.seatClass || 'economy';
-                    totalTravelFare += fare;
-                    classCounts[sClass] = (classCounts[sClass] || 0) + 1;
-                });
+                if (!fareInput.dataset.userEdited) {
+                    fareInput.value = autoFare.toFixed(2);
+                }
 
-                fareInput.value = totalTravelFare.toFixed(2);
-
-                const unitFare = parseFloat(currentTripData.price_without_hotel) || 0;
                 const unitWithHotel = parseFloat(currentTripData.price_with_hotel) || 0;
 
                 if (pkgType === 'with_hotel') {
-                    const unitHotelDiff = Math.max(0, unitWithHotel - unitFare);
                     const roomTypeSelect = document.getElementById('roomTypeSelect');
                     const opt = roomTypeSelect ? roomTypeSelect.options[roomTypeSelect.selectedIndex] : null;
                     const badgeText = opt ? opt.text : '{{ __("Share room") }}';
@@ -1503,31 +1470,32 @@
                     if (pill) pill.innerText = badgeText;
 
                     if (!hotelInput.dataset.userEdited) {
-                        const calculatedHotel = unitHotelDiff * count;
+                        const calculatedHotel = unitWithHotel * count;
                         hotelInput.value = calculatedHotel.toFixed(2);
-                    }
-
-                    const topRoomPriceInput = document.getElementById('roomCategoryPriceInput');
-                    if (topRoomPriceInput && !topRoomPriceInput.matches(':focus')) {
-                        topRoomPriceInput.value = hotelInput.value;
+                        
+                        const topRoomPriceInput = document.getElementById('roomCategoryPriceInput');
+                        if (topRoomPriceInput && !topRoomPriceInput.matches(':focus')) {
+                            topRoomPriceInput.value = calculatedHotel.toFixed(2);
+                        }
                     }
 
                     if (hotelNoteEl) {
-                        hotelNoteEl.innerText = `${badgeText}: SAR ${hotelInput.value} (${count} {{ __('pax') }})`;
+                        const manualTag = hotelInput.dataset.userEdited ? ' ({{ __("Manual Rate") }})' : '';
+                        hotelNoteEl.innerText = `${badgeText}: SAR ${parseFloat(hotelInput.value || 0).toFixed(2)} (${count} {{ __('pax') }})${manualTag}`;
                     }
                 } else {
                     hotelInput.value = '0.00';
+                    const topRoomPriceInput = document.getElementById('roomCategoryPriceInput');
+                    if (topRoomPriceInput && !topRoomPriceInput.matches(':focus')) {
+                        topRoomPriceInput.value = '0.00';
+                    }
                     if (hotelNoteEl) hotelNoteEl.innerText = '';
                 }
 
                 if (noteEl) {
-                    let parts = [];
-                    if (classCounts.vip > 0) parts.push(`${classCounts.vip}x VIP`);
-                    if (classCounts.business > 0) parts.push(`${classCounts.business}x Business`);
-                    if (classCounts.economy > 0) parts.push(`${classCounts.economy}x Economy`);
-                    const breakdown = parts.length > 0 ? ` (${parts.join(', ')})` : '';
                     const typeText = isOneWay ? ' [{{ __("ONE-WAY / ذهاب فقط") }}]' : ' [{{ __("ROUND TRIP / ذهاب وعودة") }}]';
-                    noteEl.innerText = count + ' {{ __("Seat(s)") }}' + typeText + breakdown + ' = {{ currency_symbol() }} ' + totalTravelFare.toFixed(2);
+                    const manualTag = fareInput.dataset.userEdited ? ' ({{ __("Manual Fare") }})' : '';
+                    noteEl.innerText = count + ' {{ __("Seat(s)") }}' + typeText + ' = {{ currency_symbol() }} ' + parseFloat(fareInput.value || 0).toFixed(2) + manualTag;
                 }
             }
         }
@@ -1596,9 +1564,34 @@
         }
         if (hotelNoteEl) {
             const count = selectedSeats.length || 1;
-            hotelNoteEl.innerHTML = `<span class="text-success"><i class="fas fa-edit me-1"></i>{{ __("Custom Hotel Rate") }}: {{ currency_symbol() }}${validPrice.toFixed(2)} (${count} pax)</span>`;
+            const roomTypeSelect = document.getElementById('roomTypeSelect');
+            const opt = roomTypeSelect ? roomTypeSelect.options[roomTypeSelect.selectedIndex] : null;
+            const badgeText = opt ? opt.text : '{{ __("Share room") }}';
+            hotelNoteEl.innerHTML = `<span class="text-success"><i class="fas fa-edit me-1"></i>${badgeText}: SAR ${validPrice.toFixed(2)} (${count} pax) ({{ __("Manual Rate") }})</span>`;
         }
         recalcBooking();
+    }
+
+    function syncHotelFromBottom(val) {
+        const topRoomPriceInput = document.getElementById('roomCategoryPriceInput');
+        const helperText = document.getElementById('roomPriceHelperText');
+        const hotelNoteEl = document.getElementById('hotelMultiplierNote');
+        
+        const price = parseFloat(val);
+        const validPrice = (isNaN(price) || price < 0) ? 0 : price;
+        if (topRoomPriceInput && !topRoomPriceInput.matches(':focus')) {
+            topRoomPriceInput.value = validPrice.toFixed(2);
+        }
+        if (helperText) {
+            helperText.innerHTML = '<span class="text-success fw-semibold"><i class="fas fa-check-circle me-1"></i>{{ __("Manual Custom Rate Active") }}</span>';
+        }
+        if (hotelNoteEl) {
+            const count = selectedSeats.length || 1;
+            const roomTypeSelect = document.getElementById('roomTypeSelect');
+            const opt = roomTypeSelect ? roomTypeSelect.options[roomTypeSelect.selectedIndex] : null;
+            const badgeText = opt ? opt.text : '{{ __("Share room") }}';
+            hotelNoteEl.innerHTML = `<span class="text-success"><i class="fas fa-edit me-1"></i>${badgeText}: SAR ${validPrice.toFixed(2)} (${count} pax) ({{ __("Manual Rate") }})</span>`;
+        }
     }
 
     function resetHotelPriceToAuto() {
@@ -1684,14 +1677,8 @@
 
     document.getElementById('hotelExpenseInput')?.addEventListener('input', function() {
         this.dataset.userEdited = 'true';
-        const topRoomPriceInput = document.getElementById('roomCategoryPriceInput');
-        if (topRoomPriceInput && !topRoomPriceInput.matches(':focus')) {
-            topRoomPriceInput.value = this.value;
-        }
-        const helperText = document.getElementById('roomPriceHelperText');
-        if (helperText) {
-            helperText.innerHTML = '<span class="text-success fw-semibold"><i class="fas fa-check-circle me-1"></i>{{ __("Manual Custom Rate Active") }}</span>';
-        }
+        syncHotelFromBottom(this.value);
+        recalcBooking();
     });
 
     document.getElementById('paidAmountInput')?.addEventListener('input', function() {

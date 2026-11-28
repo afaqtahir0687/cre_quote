@@ -281,11 +281,11 @@ class InvoiceController extends Controller
 
             $mpdf = new \Mpdf\Mpdf([
                 'mode' => 'utf-8',
-                'format' => 'A5',
+                'format' => [210, 99], // 1/3 of A4 (297mm / 3 = 99mm)
                 'margin_left' => 3,
                 'margin_right' => 3,
-                'margin_top' => 2.5,
-                'margin_bottom' => 2.5,
+                'margin_top' => 2,
+                'margin_bottom' => 2,
                 'default_font' => 'amiri',
                 'autoScriptToLang' => true,
                 'autoLangToFont'   => true,

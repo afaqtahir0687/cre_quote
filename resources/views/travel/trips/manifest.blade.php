@@ -350,14 +350,9 @@
                             }
                         }
                     @endphp
-                    @php
-                        $sClass = $b ? ($b->seat_class ?: $trip->getSeatClass($sn)) : $trip->getSeatClass($sn);
-                        $classColor = $sClass === 'vip' ? '#b45309' : ($sClass === 'business' ? '#1d4ed8' : '#047857');
-                    @endphp
                     <tr>
                         <td class="sn-col">
                             <strong>{{ $sn }}</strong>
-                            <span style="font-size: 0.65rem; color: {{ $classColor }}; display: block; font-weight: bold;">{{ strtoupper(substr($sClass, 0, 3)) }}</span>
                         </td>
                         <td class="name-col">
                             @if($b)

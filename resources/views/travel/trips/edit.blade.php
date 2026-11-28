@@ -282,114 +282,13 @@
                         <label class="form-label fw-bold text-dark">
                             {{ __('Total Seats') }} <span class="text-danger">*</span>
                         </label>
-                        <input type="number" name="total_seats" id="totalSeatsInput" class="form-control @error('total_seats') is-invalid @enderror" value="{{ old('total_seats', $trip->total_seats) }}" min="{{ max(10, $trip->bookedSeatsCount()) }}" max="100" required oninput="recalcSeatClasses(false)">
+                        <input type="number" name="total_seats" id="totalSeatsInput" class="form-control @error('total_seats') is-invalid @enderror" value="{{ old('total_seats', $trip->total_seats) }}" min="{{ max(10, $trip->bookedSeatsCount()) }}" max="100" required>
                         @error('total_seats') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         <div class="form-text extra-small">{{ __('Already booked:') }} {{ $trip->bookedSeatsCount() }} {{ __('seats') }}</div>
                     </div>
 
-                    {{-- 8. Seat Classes Configuration (VIP, Business, Economy) --}}
-                    <div class="col-12 mt-2 pt-3 border-top">
-                        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                            <div>
-                                <label class="form-label fw-bold text-dark mb-0">
-                                    <i class="fas fa-layer-group text-primary me-1"></i>{{ __('Seat Classes & Tier Allocation (درجات المقاعد الثلاث)') }}
-                                </label>
-                                <div class="text-muted extra-small">{{ __('Allocate total coach seats across VIP, Business and Economy with custom counts & fares.') }}</div>
-                            </div>
-                            <span class="badge bg-primary text-white" id="seatClassSummaryBadge">
-                                {{ $trip->total_seats }} {{ __('Total Seats Allocated') }}
-                            </span>
-                        </div>
-
-                        <div class="row g-3 p-3 rounded-4 bg-light border">
-                            {{-- VIP Class --}}
-                            <div class="col-md-4">
-                                <div class="card border-0 shadow-xs rounded-3 p-3 h-100 bg-white" style="border-top: 3px solid #f59e0b !important;">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span class="badge bg-warning text-dark fw-bold px-2 py-1">
-                                            <i class="fas fa-crown me-1"></i> {{ __('VIP Class') }}
-                                        </span>
-                                        <span class="text-muted extra-small font-monospace fw-semibold" id="vipSeatRangePreview">{{ __('Seats 1 - 10') }}</span>
-                                    </div>
-                                    <div class="mb-2">
-                                        <label class="form-label text-dark small fw-bold mb-1">{{ __('VIP Seats Count') }}</label>
-                                        <input type="number" name="vip_seats_count" id="vipSeatsCountInput" class="form-control form-control-sm @error('vip_seats_count') is-invalid @enderror" value="{{ old('vip_seats_count', $trip->vip_seats_count ?? 10) }}" min="0" max="100" oninput="recalcSeatClasses()">
-                                        @error('vip_seats_count') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                                    </div>
-                                    <div>
-                                        <label class="form-label text-dark small fw-semibold mb-1">{{ __('VIP Fare (SAR)') }}</label>
-                                        <div class="input-group input-group-sm">
-                                            <span class="input-group-text bg-light">{{ currency_symbol() }}</span>
-                                            <input type="number" step="0.01" name="vip_price" id="vipPriceInput" class="form-control" placeholder="150.00" value="{{ old('vip_price', $trip->vip_price ?: '150.00') }}">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- Business Class --}}
-                            <div class="col-md-4">
-                                <div class="card border-0 shadow-xs rounded-3 p-3 h-100 bg-white" style="border-top: 3px solid #3b82f6 !important;">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span class="badge bg-primary text-white fw-bold px-2 py-1">
-                                            <i class="fas fa-briefcase me-1"></i> {{ __('Business Class') }}
-                                        </span>
-                                        <span class="text-muted extra-small font-monospace fw-semibold" id="bizSeatRangePreview">{{ __('Seats 11 - 25') }}</span>
-                                    </div>
-                                    <div class="mb-2">
-                                        <label class="form-label text-dark small fw-bold mb-1">{{ __('Business Seats Count') }}</label>
-                                        <input type="number" name="business_seats_count" id="bizSeatsCountInput" class="form-control form-control-sm @error('business_seats_count') is-invalid @enderror" value="{{ old('business_seats_count', $trip->business_seats_count ?? 15) }}" min="0" max="100" oninput="recalcSeatClasses()">
-                                        @error('business_seats_count') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                                    </div>
-                                    <div>
-                                        <label class="form-label text-dark small fw-semibold mb-1">{{ __('Business Fare (SAR)') }}</label>
-                                        <div class="input-group input-group-sm">
-                                            <span class="input-group-text bg-light">{{ currency_symbol() }}</span>
-                                            <input type="number" step="0.01" name="business_price" id="bizPriceInput" class="form-control" placeholder="120.00" value="{{ old('business_price', $trip->business_price ?: '120.00') }}">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- Economy Class --}}
-                            <div class="col-md-4">
-                                <div class="card border-0 shadow-xs rounded-3 p-3 h-100 bg-white" style="border-top: 3px solid #10b981 !important;">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle fw-bold px-2 py-1">
-                                            <i class="fas fa-chair me-1"></i> {{ __('Economy Class') }}
-                                        </span>
-                                        <span class="text-muted extra-small font-monospace fw-semibold" id="ecoSeatRangePreview">{{ __('Seats 26 - 49') }}</span>
-                                    </div>
-                                    <div class="mb-2">
-                                        <label class="form-label text-dark small fw-bold mb-1">{{ __('Economy Seats Count') }}</label>
-                                        <input type="number" name="economy_seats_count" id="ecoSeatsCountInput" class="form-control form-control-sm @error('economy_seats_count') is-invalid @enderror" value="{{ old('economy_seats_count', $trip->economy_seats_count ?? 24) }}" min="0" max="100" oninput="recalcSeatClasses(true)">
-                                        @error('economy_seats_count') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                                    </div>
-                                    <div>
-                                        <label class="form-label text-dark small fw-semibold mb-1">{{ __('Economy Fare (SAR)') }}</label>
-                                        <div class="input-group input-group-sm">
-                                            <span class="input-group-text bg-light">{{ currency_symbol() }}</span>
-                                            <input type="number" step="0.01" name="economy_price" id="ecoPriceInput" class="form-control" placeholder="100.00" value="{{ old('economy_price', $trip->economy_price ?: '100.00') }}">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-12 mt-2">
-                                <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-white border">
-                                    <span class="extra-small text-muted">
-                                        <i class="fas fa-info-circle text-info me-1"></i>
-                                        {{ __('Total seats sum updates dynamically as you adjust VIP, Business, or Economy seat counts.') }}
-                                    </span>
-                                    <span class="extra-small fw-bold text-dark font-monospace" id="seatClassRatioPreview">
-                                        VIP: {{ $trip->vip_seats_count ?? 10 }} &bull; Business: {{ $trip->business_seats_count ?? 15 }} &bull; Economy: {{ $trip->economy_seats_count ?? 24 }} = {{ $trip->total_seats }} Seats
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                     {{-- 8. Trip Overview & Terms / Conditions --}}
-                    <div class="col-12">
+                    <div class="col-12 mt-2 pt-3 border-top">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <label class="form-label fw-bold text-dark mb-0">
                                 <i class="fas fa-file-contract text-primary me-1"></i>{{ __('Trip Overview & Passenger Conditions (الشروط وملاحظات الرحلة)') }}
@@ -750,50 +649,6 @@ function generateAutoTitle(force = false) {
     titleInput.value = `${dest} ${dur}-Days Umrah Trip (${dep})`;
 }
 
-function recalcSeatClasses(ecoEditedByUser = false) {
-    const totalInput = document.getElementById('totalSeatsInput');
-    const vipInput = document.getElementById('vipSeatsCountInput');
-    const bizInput = document.getElementById('bizSeatsCountInput');
-    const ecoInput = document.getElementById('ecoSeatsCountInput');
-    if (!totalInput || !vipInput || !bizInput || !ecoInput) return;
-
-    let vip = Math.max(0, parseInt(vipInput.value, 10) || 0);
-    let biz = Math.max(0, parseInt(bizInput.value, 10) || 0);
-    let eco = Math.max(0, parseInt(ecoInput.value, 10) || 0);
-    let total = Math.max(10, parseInt(totalInput.value, 10) || 49);
-
-    if (ecoEditedByUser) {
-        total = vip + biz + eco;
-        totalInput.value = total;
-    } else {
-        if (total < (vip + biz)) {
-            total = vip + biz;
-            totalInput.value = total;
-        }
-        eco = Math.max(0, total - (vip + biz));
-        ecoInput.value = eco;
-    }
-
-    const vipRange = document.getElementById('vipSeatRangePreview');
-    const bizRange = document.getElementById('bizSeatRangePreview');
-    const ecoRange = document.getElementById('ecoSeatRangePreview');
-    const summaryBadge = document.getElementById('seatClassSummaryBadge');
-    const ratioPreview = document.getElementById('seatClassRatioPreview');
-
-    if (vipRange) vipRange.innerText = vip > 0 ? `Seats 1 - ${vip}` : `0 Seats`;
-    if (bizRange) bizRange.innerText = biz > 0 ? `Seats ${vip + 1} - ${vip + biz}` : `0 Seats`;
-    if (ecoRange) ecoRange.innerText = eco > 0 ? `Seats ${vip + biz + 1} - ${total}` : `0 Seats`;
-    if (summaryBadge) summaryBadge.innerText = `${total} Total Seats Allocated`;
-    if (ratioPreview) ratioPreview.innerText = `VIP: ${vip} • Business: ${biz} • Economy: ${eco} = ${total} Seats`;
-}
-
-function setPrice(inputId, val) {
-    const input = document.getElementById(inputId);
-    if (input) {
-        input.value = parseFloat(val).toFixed(2);
-    }
-}
-
 function focusCustomPrice(inputId) {
     const input = document.getElementById(inputId);
     if (input) {
@@ -803,7 +658,6 @@ function focusCustomPrice(inputId) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-    recalcSeatClasses(false);
     // 1. Init Duration Filter Dropdown
     initFilterDropdown({
         dropdownId: 'duration-filter-dropdown',

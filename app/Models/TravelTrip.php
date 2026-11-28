@@ -75,14 +75,10 @@ class TravelTrip extends Model
     public static function defaultConditions(): string
     {
         return "الشروط:
-١- لا تسترد القيمة في حال التخلف عن موعد الحضور أو عدم الإعتذار قبل الرحلة بيومين للعمرة.
-٢- لا يحق للمشترك الإعتراض على ترتيب جلوسه في الحافلة والسكن، وممنوع التدخين.
-٣- المكتب غير مسؤول عن الأغراض التي تُنسى في الحافلة.
+١- المكتب غير مسؤول عن الأغراض التي تُنسى في الحافلة.
 
 Conditions:
-1. No refunds will be issued for failure to arrive on time or failure to cancel at least two days before the Umrah trip.
-2. Participants have no right to object to their seating arrangements on the bus or in their accommodation. Smoking is prohibited.
-3. The office is not responsible for items left behind on the bus.";
+1. The office is not responsible for items left behind on the bus.";
     }
 
     /**
@@ -213,31 +209,11 @@ Conditions:
     }
 
     /**
-     * Get the seat class for a specific seat number ('vip', 'business', or 'economy').
+     * Get the seat class for a specific seat number.
      */
     public function getSeatClass(int $seatNumber): string
     {
-        if (!empty($this->vip_seat_numbers) && is_array($this->vip_seat_numbers) && in_array($seatNumber, $this->vip_seat_numbers)) {
-            return 'vip';
-        }
-        if (!empty($this->business_seat_numbers) && is_array($this->business_seat_numbers) && in_array($seatNumber, $this->business_seat_numbers)) {
-            return 'business';
-        }
-        if (!empty($this->economy_seat_numbers) && is_array($this->economy_seat_numbers) && in_array($seatNumber, $this->economy_seat_numbers)) {
-            return 'economy';
-        }
-
-        $vipCount = (int) ($this->vip_seats_count ?? 10);
-        $bizCount = (int) ($this->business_seats_count ?? 15);
-
-        if ($vipCount > 0 && $seatNumber <= $vipCount) {
-            return 'vip';
-        }
-        if ($bizCount > 0 && $seatNumber <= ($vipCount + $bizCount)) {
-            return 'business';
-        }
-
-        return 'economy';
+        return 'standard';
     }
 
     /**
@@ -245,18 +221,7 @@ Conditions:
      */
     public function getSeatFare(int $seatNumber): float
     {
-        $class = $this->getSeatClass($seatNumber);
-        if ($class === 'vip' && $this->vip_price !== null && (float)$this->vip_price > 0) {
-            return (float) $this->vip_price;
-        }
-        if ($class === 'business' && $this->business_price !== null && (float)$this->business_price > 0) {
-            return (float) $this->business_price;
-        }
-        if ($class === 'economy' && $this->economy_price !== null && (float)$this->economy_price > 0) {
-            return (float) $this->economy_price;
-        }
-
-        return (float) $this->price_without_hotel;
+        return (float) ($this->price_without_hotel ?: 0);
     }
 
     /**
@@ -264,11 +229,7 @@ Conditions:
      */
     public static function seatClassLabel(string $class): string
     {
-        return match(strtolower($class)) {
-            'vip' => __('VIP Class (درجة كبار الشخصيات)'),
-            'business' => __('Business Class (درجة رجال الأعمال)'),
-            default => __('Economy Class (الدرجة السياحية)')
-        };
+        return __('Standard Seat (مقعد عادي)');
     }
 
     /**

@@ -142,18 +142,10 @@ class TravelTripController extends Controller
         $validated['price_with_hotel'] = (float) ($validated['price_with_hotel'] ?? 0);
         $validated['shop_id'] = $shopId;
         $validated['created_by'] = auth()->id();
-
-        $vipCount = max(0, (int) ($validated['vip_seats_count'] ?? 10));
-        $bizCount = max(0, (int) ($validated['business_seats_count'] ?? 15));
-        $totalSeats = (int) $validated['total_seats'];
-        if ($totalSeats < ($vipCount + $bizCount)) {
-            $totalSeats = $vipCount + $bizCount;
-        }
-        $ecoCount = max(0, $totalSeats - ($vipCount + $bizCount));
-        $validated['total_seats'] = $totalSeats;
-        $validated['vip_seats_count'] = $vipCount;
-        $validated['business_seats_count'] = $bizCount;
-        $validated['economy_seats_count'] = $ecoCount;
+        $validated['total_seats'] = (int) $validated['total_seats'];
+        $validated['vip_seats_count'] = 0;
+        $validated['business_seats_count'] = 0;
+        $validated['economy_seats_count'] = $validated['total_seats'];
 
         if (empty($validated['employee_id']) && auth()->user()->role === 'employee') {
             $employee = \App\Models\Employee::where('user_id', auth()->id())->first();
@@ -259,18 +251,10 @@ class TravelTripController extends Controller
         ]);
 
         $validated['price_with_hotel'] = (float) ($validated['price_with_hotel'] ?? 0);
-
-        $vipCount = max(0, (int) ($validated['vip_seats_count'] ?? ($trip->vip_seats_count ?? 10)));
-        $bizCount = max(0, (int) ($validated['business_seats_count'] ?? ($trip->business_seats_count ?? 15)));
-        $totalSeats = (int) $validated['total_seats'];
-        if ($totalSeats < ($vipCount + $bizCount)) {
-            $totalSeats = $vipCount + $bizCount;
-        }
-        $ecoCount = max(0, $totalSeats - ($vipCount + $bizCount));
-        $validated['total_seats'] = $totalSeats;
-        $validated['vip_seats_count'] = $vipCount;
-        $validated['business_seats_count'] = $bizCount;
-        $validated['economy_seats_count'] = $ecoCount;
+        $validated['total_seats'] = (int) $validated['total_seats'];
+        $validated['vip_seats_count'] = 0;
+        $validated['business_seats_count'] = 0;
+        $validated['economy_seats_count'] = $validated['total_seats'];
 
         if ((empty($validated['one_way_price']) || (float)$validated['one_way_price'] <= 0 || ((float)$validated['price_without_hotel'] > 0 && (float)$validated['one_way_price'] >= (float)$validated['price_without_hotel']))) {
             $validated['one_way_price'] = round((float)$validated['price_without_hotel'] * 0.5, 2);
@@ -348,11 +332,10 @@ class TravelTripController extends Controller
 
         for ($i = 1; $i <= $totalSeats; $i++) {
             $booking = $bookings->get($i);
-            $sClass = $booking?->seat_class ?: $trip->getSeatClass($i);
             $seats[] = [
                 'seat_number' => $i,
-                'seat_class' => $sClass,
-                'seat_fare' => $trip->getSeatFare($i),
+                'seat_class' => 'standard',
+                'seat_fare' => (float) $trip->price_without_hotel,
                 'is_booked' => $booking !== null,
                 'passenger_name' => $booking?->passenger_name,
                 'passenger_phone' => $booking?->passenger_phone,
@@ -368,12 +351,6 @@ class TravelTripController extends Controller
             'title' => $trip->title,
             'bus_name' => $trip->bus_name,
             'total_seats' => $totalSeats,
-            'vip_seats_count' => (int)($trip->vip_seats_count ?? 10),
-            'business_seats_count' => (int)($trip->business_seats_count ?? 15),
-            'economy_seats_count' => (int)($trip->economy_seats_count ?? 24),
-            'vip_price' => (float)($trip->vip_price ?: $trip->price_without_hotel),
-            'business_price' => (float)($trip->business_price ?: $trip->price_without_hotel),
-            'economy_price' => (float)($trip->economy_price ?: $trip->price_without_hotel),
             'booked_count' => count($bookings),
             'available_count' => $totalSeats - count($bookings),
             'price_without_hotel' => (float)$trip->price_without_hotel,
