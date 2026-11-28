@@ -61,15 +61,15 @@
     <style>
         @page {
             size: 210mm 99mm;
-            margin: 2mm 3.5mm 2mm 3.5mm;
+            margin: 1.5mm 3mm 1.5mm 3mm;
         }
         body {
             font-family: 'amiri', 'dejavusans', sans-serif;
-            font-size: 8.5pt;
+            font-size: 8pt;
             color: #0f172a;
             direction: {{ $dir }};
             text-align: {{ $isAr ? 'right' : 'left' }};
-            line-height: 1.15;
+            line-height: 1.1;
             padding: 0;
             margin: 0;
         }
@@ -79,13 +79,13 @@
         }
         td, th {
             vertical-align: middle;
-            padding: 1.5px 3px;
+            padding: 1px 2.5px;
         }
 
         /* Outer Box: 1/3 A4 Border */
         .ticket-box {
-            border: 1.4px solid #008cc0;
-            padding: 2.5px 4px;
+            border: 1.2px solid #008cc0;
+            padding: 1.5px 3px;
             background-color: #ffffff;
             box-sizing: border-box;
         }
@@ -95,16 +95,16 @@
             vertical-align: middle;
         }
         .agency-title {
-            font-size: 11pt;
+            font-size: 10.5pt;
             font-weight: bold;
             color: #0f172a;
             margin: 0;
             line-height: 1.1;
         }
         .agency-meta {
-            font-size: 7.5pt;
+            font-size: 7pt;
             color: #334155;
-            line-height: 1.25;
+            line-height: 1.2;
         }
         .pnr-box {
             text-align: {{ $isAr ? 'left' : 'right' }};
@@ -114,8 +114,8 @@
             background-color: #008cc0;
             color: #ffffff;
             font-weight: bold;
-            font-size: 9.5pt;
-            padding: 1.5px 7px;
+            font-size: 9pt;
+            padding: 1px 6px;
             border-radius: 3px;
             letter-spacing: 0.5px;
             font-family: monospace;
@@ -123,22 +123,22 @@
 
         /* Route Banner */
         .route-table {
-            margin-top: 2px;
+            margin-top: 1.5px;
             background-color: #f0f9ff;
             border: 1px solid #7dd3fc;
-            border-radius: 3px;
+            border-radius: 2px;
         }
         .route-table td {
-            padding: 2px 4px;
+            padding: 1.5px 3px;
         }
         .city-label {
-            font-size: 7.2pt;
+            font-size: 6.8pt;
             color: #0369a1;
             font-weight: bold;
             text-transform: uppercase;
         }
         .city-title {
-            font-size: 11pt;
+            font-size: 10.5pt;
             font-weight: bold;
             color: #0c4a6e;
             line-height: 1.1;
@@ -146,22 +146,22 @@
 
         /* Passenger & Accommodation Box */
         .info-grid-table {
-            margin-top: 2px;
+            margin-top: 1.5px;
             border: 1px solid #cbd5e1;
             background-color: #ffffff;
         }
         .info-grid-table td {
-            padding: 2px 4px;
+            padding: 1.5px 3px;
             border: 1px solid #e2e8f0;
         }
         .field-lbl {
-            font-size: 7.2pt;
+            font-size: 6.8pt;
             color: #64748b;
             font-weight: bold;
             text-transform: uppercase;
         }
         .field-val {
-            font-size: 9.5pt;
+            font-size: 9pt;
             font-weight: bold;
             color: #0f172a;
         }
@@ -169,9 +169,9 @@
             display: inline-block;
             background-color: #008cc0;
             color: #ffffff;
-            font-size: 11pt;
+            font-size: 10pt;
             font-weight: bold;
-            padding: 2px 8px;
+            padding: 1px 6px;
             border-radius: 3px;
             font-family: monospace;
             letter-spacing: 0.5px;
@@ -179,26 +179,26 @@
 
         /* Financial Summary Box (Highlighted in pink) */
         .fare-box-table {
-            margin-top: 2px;
+            margin-top: 1.5px;
             border: 1.2px solid #008cc0;
             background-color: #f8fafc;
         }
         .fare-box-table td {
-            padding: 2.5px 5px;
+            padding: 1.5px 3px;
             text-align: center;
             border: 1px solid #cbd5e1;
         }
         .fare-box-label {
-            font-size: 7.5pt;
+            font-size: 6.8pt;
             text-transform: uppercase;
             font-weight: bold;
             color: #475569;
         }
         .fare-box-val {
-            font-size: 10.5pt;
+            font-size: 10pt;
             font-weight: bold;
             font-family: monospace;
-            margin-top: 1px;
+            margin-top: 0.5px;
         }
 
         /* Status Badges */
@@ -207,9 +207,9 @@
             background-color: #dcfce7;
             color: #15803d;
             border: 1px solid #86efac;
-            font-size: 8.8pt;
+            font-size: 8pt;
             font-weight: bold;
-            padding: 1.5px 6px;
+            padding: 1px 5px;
             border-radius: 3px;
         }
         .badge-partial {
@@ -217,9 +217,9 @@
             background-color: #fef3c7;
             color: #b45309;
             border: 1px solid #fcd34d;
-            font-size: 8.8pt;
+            font-size: 8pt;
             font-weight: bold;
-            padding: 1.5px 6px;
+            padding: 1px 5px;
             border-radius: 3px;
         }
         .badge-unpaid {
@@ -227,15 +227,15 @@
             background-color: #fee2e2;
             color: #b91c1c;
             border: 1px solid #fca5a5;
-            font-size: 8.8pt;
+            font-size: 8pt;
             font-weight: bold;
-            padding: 1.5px 6px;
+            padding: 1px 5px;
             border-radius: 3px;
         }
 
         /* Separate Bar 1: Travel Guidelines Table */
         .guideline-table {
-            margin-top: 2px;
+            margin-top: 1.5px;
             background-color: #f0f9ff;
             border: 1px solid #bae6fd;
             border-left: 2.5px solid #0284c7;
@@ -244,7 +244,7 @@
 
         /* Separate Bar 2: Terms & Conditions Table */
         .terms-table {
-            margin-top: 1.5px;
+            margin-top: 1px;
             background-color: #fffbeb;
             border: 1px solid #fde68a;
             border-left: 2.5px solid #d97706;
@@ -254,9 +254,9 @@
         /* Footer */
         .footer-note {
             text-align: center;
-            font-size: 7pt;
+            font-size: 6.5pt;
             color: #94a3b8;
-            margin-top: 1px;
+            margin-top: 0.5px;
         }
     </style>
 </head>
@@ -304,7 +304,7 @@
                     {{ $booking->booking_reference }}
                 </div>
                 <div style="font-size: 7.5pt; color: #64748b; margin-top: 1px;">
-                    {{ __('Date') }}: <span dir="ltr">{{ $booking->created_at->format('d M Y, h:i A') }}</span>
+                    {{ __('Date') }}: <span dir="ltr">{{ $booking->created_at->format('D, d M Y, h:i A') }}</span>
                     &bull; <strong>{{ __('Agent') }}:</strong> {{ tdb($booking->effective_salesman) }}@if($booking->effective_salesman_phone) (<span dir="ltr">{{ $booking->effective_salesman_phone }}</span>)@endif
                 </div>
             </td>
@@ -317,8 +317,13 @@
             <td style="width: 42%;">
                 <div class="city-label">{{ __('Origin / نقطة الانطلاق') }}</div>
                 <div class="city-title">{{ $trip ? tdb($trip->departure_city) : __('Departure City') }}</div>
+                @if($trip && $trip->departure_date)
+                    <div style="font-size: 7.5pt; color: #0284c7; font-weight: bold; white-space: nowrap; margin-top: 1px;">
+                        <strong>{{ __('Dep:') }}</strong> {{ \App\Models\TravelTrip::formatWithDay($trip->departure_date, true, true) }}
+                    </div>
+                @endif
                 @if($booking->effective_pickup_location)
-                    <div style="font-size: 7.5pt; color: #475569; white-space: nowrap;">
+                    <div style="font-size: 7.5pt; color: #475569; white-space: nowrap; margin-top: 0.5px;">
                         <strong>{{ __('Boarding') }}:</strong> {{ $booking->effective_pickup_location }}
                     </div>
                 @endif
@@ -339,12 +344,17 @@
             <td style="width: 42%; text-align: {{ $isAr ? 'left' : 'right' }};">
                 <div class="city-label">{{ __('Destination / الوجهة') }}</div>
                 <div class="city-title">{{ $trip ? tdb($trip->destination_city) : __('Destination') }}</div>
+                @if($trip && $trip->return_date && !$booking->isOneWay())
+                    <div style="font-size: 7.5pt; color: #047857; font-weight: bold; white-space: nowrap; margin-top: 1px;">
+                        <strong>{{ __('Ret:') }}</strong> {{ \App\Models\TravelTrip::formatWithDay($trip->return_date, false, true) }}
+                    </div>
+                @endif
                 @if($booking->dropoff_location)
-                    <div style="font-size: 7.5pt; color: #b91c1c; white-space: nowrap;">
+                    <div style="font-size: 7.5pt; color: #b91c1c; white-space: nowrap; margin-top: 0.5px;">
                         <strong>{{ __('Drop-off') }}:</strong> {{ $booking->dropoff_location }}
                     </div>
                 @elseif($trip && $trip->bus_name)
-                    <div style="font-size: 7.5pt; color: #475569; white-space: nowrap;">
+                    <div style="font-size: 7.5pt; color: #475569; white-space: nowrap; margin-top: 0.5px;">
                         <strong>{{ __('Coach') }}:</strong> {{ tdb($trip->bus_name) }}
                     </div>
                 @endif
@@ -367,6 +377,9 @@
                 <div class="field-val" style="font-family: monospace; font-size: 9.5pt;">{{ $booking->passenger_id_number ?: '—' }}</div>
                 <div style="font-size: 7.5pt; color: #64748b; margin-top: 1px;">
                     <strong>{{ __('Trip Code') }}:</strong> <span dir="ltr">{{ $trip ? $trip->trip_code : '—' }}</span>
+                    @if($trip && $trip->departure_date)
+                        &bull; <strong style="color: #0369a1;">{{ $trip->departure_date->format('l') }}</strong>
+                    @endif
                 </div>
             </td>
             <td style="width: 26%; text-align: center; background-color: #f0f9ff; vertical-align: middle;">

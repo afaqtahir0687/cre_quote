@@ -358,6 +358,8 @@ class TravelTripController extends Controller
             'price_with_hotel' => (float)$trip->price_with_hotel,
             'departure_city' => $trip->departure_city,
             'destination_city' => $trip->destination_city,
+            'departure_date_formatted' => $trip->formattedDepartureWithDay(true),
+            'return_date_formatted' => $trip->formattedReturnWithDay(true),
             'hotel_name' => $trip->hotel_name,
             'hotel_address' => $trip->hotel_address,
             'seats' => $seats,

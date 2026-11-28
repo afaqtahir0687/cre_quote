@@ -349,7 +349,7 @@
                             </a>
                             <div class="text-muted extra-small mt-1">
                                 <i class="fas fa-route text-primary me-1"></i>{{ tdb($booking->trip->departure_city) }} &rarr; {{ tdb($booking->trip->destination_city) }}
-                                &bull; {{ $booking->trip->departure_date ? $booking->trip->departure_date->format('d M, Y') : '' }}
+                                &bull; {{ $booking->trip->departure_date ? $booking->trip->departure_date->format('D, d M Y') : '' }}
                             </div>
                             <div class="mt-1 d-flex align-items-center gap-1 flex-wrap">
                                 {!! $booking->journeyTypeBadge() !!}

@@ -243,21 +243,27 @@
 
                     {{-- 6. Departure Date & Time and Return Date & Time --}}
                     <div class="col-md-6">
-                        <label class="form-label fw-bold text-dark">
-                            {{ __('Departure Date & Time') }} <span class="text-danger">*</span>
-                        </label>
-                        <input type="datetime-local" name="departure_date" class="form-control @error('departure_date') is-invalid @enderror" value="{{ old('departure_date', $trip->departure_date ? $trip->departure_date->format('Y-m-d\TH:i') : '') }}" required id="depDateInput" onchange="autoCalculateReturnDate()">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label fw-bold text-dark mb-0">
+                                {{ __('Departure Date & Time') }} <span class="text-danger">*</span>
+                            </label>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle extra-small fw-bold px-2 py-1" id="depDayBadge" style="display:none;"></span>
+                        </div>
+                        <input type="datetime-local" name="departure_date" class="form-control @error('departure_date') is-invalid @enderror" value="{{ old('departure_date', $trip->departure_date ? $trip->departure_date->format('Y-m-d\TH:i') : '') }}" required id="depDateInput" onchange="autoCalculateReturnDate(); updateDateDayBadges();" oninput="updateDateDayBadges();">
                         @error('departure_date') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
                     <div class="col-md-6">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <label class="form-label fw-bold text-dark mb-1">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label fw-bold text-dark mb-0">
                                 {{ __('Return Date & Time') }}
                             </label>
-                            <small class="text-muted fw-normal" id="calcReturnNote">{{ __('Auto-calculated from duration') }}</small>
+                            <div>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle extra-small fw-bold px-2 py-1 me-1" id="retDayBadge" style="display:none;"></span>
+                                <small class="text-muted fw-normal" id="calcReturnNote">{{ __('Auto-calculated from duration') }}</small>
+                            </div>
                         </div>
-                        <input type="datetime-local" name="return_date" class="form-control @error('return_date') is-invalid @enderror" value="{{ old('return_date', $trip->return_date ? $trip->return_date->format('Y-m-d\TH:i') : '') }}" id="retDateInput" onchange="onReturnDateChanged()">
+                        <input type="datetime-local" name="return_date" class="form-control @error('return_date') is-invalid @enderror" value="{{ old('return_date', $trip->return_date ? $trip->return_date->format('Y-m-d\TH:i') : '') }}" id="retDateInput" onchange="onReturnDateChanged(); updateDateDayBadges();" oninput="updateDateDayBadges();">
                         @error('return_date') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
@@ -563,6 +569,49 @@ function initFilterDropdown(options) {
     });
 }
 
+function getDayNameBilingual(dateObj) {
+    if (!dateObj || isNaN(dateObj.getTime())) return '';
+    const dayNamesEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const dayNamesAr = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const idx = dateObj.getDay();
+    return `${dayNamesEn[idx]} / ${dayNamesAr[idx]}`;
+}
+
+function updateDateDayBadges() {
+    const depInput = document.getElementById('depDateInput');
+    const retInput = document.getElementById('retDateInput');
+    const depBadge = document.getElementById('depDayBadge');
+    const retBadge = document.getElementById('retDayBadge');
+
+    if (depInput && depBadge) {
+        if (depInput.value) {
+            const d = new Date(depInput.value);
+            if (!isNaN(d.getTime())) {
+                depBadge.innerHTML = `<i class="fas fa-calendar-day me-1"></i>${getDayNameBilingual(d)}`;
+                depBadge.style.display = 'inline-block';
+            } else {
+                depBadge.style.display = 'none';
+            }
+        } else {
+            depBadge.style.display = 'none';
+        }
+    }
+
+    if (retInput && retBadge) {
+        if (retInput.value) {
+            const d = new Date(retInput.value);
+            if (!isNaN(d.getTime())) {
+                retBadge.innerHTML = `<i class="fas fa-calendar-day me-1"></i>${getDayNameBilingual(d)}`;
+                retBadge.style.display = 'inline-block';
+            } else {
+                retBadge.style.display = 'none';
+            }
+        } else {
+            retBadge.style.display = 'none';
+        }
+    }
+}
+
 function syncDurationBadge(val) {
     const badge = document.getElementById('durationBadge');
     if (badge && val) badge.textContent = val + ' Days';
@@ -599,6 +648,7 @@ function autoCalculateReturnDate() {
         if (note) {
             note.innerHTML = `<span class="text-success"><i class="fas fa-check-circle me-1"></i>${days} {{ __('Days Trip') }}</span>`;
         }
+        updateDateDayBadges();
     } catch (e) {
         console.error(e);
     }
@@ -685,6 +735,8 @@ document.addEventListener('DOMContentLoaded', function() {
             // Updated
         }
     });
+
+    updateDateDayBadges();
 });
 </script>
 @endpush

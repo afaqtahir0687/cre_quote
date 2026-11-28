@@ -187,7 +187,7 @@
                     <td class="text-nowrap">
                         <span class="d-none">{{ $trip->departure_date ? $trip->departure_date->format('Y-m-d') : '' }}</span>
                         <div class="fw-bold text-dark fs-6">
-                            <i class="far fa-calendar-alt text-primary me-1"></i>{{ $trip->departure_date ? $trip->departure_date->format('d-M-Y') : 'N/A' }}
+                            <i class="far fa-calendar-alt text-primary me-1"></i>{{ $trip->departure_date ? $trip->departure_date->format('l, d M Y') : 'N/A' }}
                         </div>
                         <div class="small text-muted fw-bold mt-1">
                             <i class="far fa-clock me-1 text-secondary"></i>{{ $trip->departure_date ? $trip->departure_date->format('h:i A') : '' }} 

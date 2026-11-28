@@ -113,9 +113,12 @@
                         <label for="tripDepartureDateFilter" class="form-label fw-bold text-dark small mb-0">
                             <i class="fas fa-calendar-alt text-primary me-1"></i> {{ __('Filter / Select Departure Date (تاريخ المغادرة)') }}
                         </label>
-                        <span class="badge bg-light text-muted border extra-small" id="tripsCountBadge">
-                            {{ count($trips) }} {{ __('Available Trips') }}
-                        </span>
+                        <div>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle extra-small fw-bold me-1" id="filterDayBadge" style="display: none;"></span>
+                            <span class="badge bg-light text-muted border extra-small" id="tripsCountBadge">
+                                {{ count($trips) }} {{ __('Available Trips') }}
+                            </span>
+                        </div>
                     </div>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-light text-primary border-end-0"><i class="fas fa-calendar-day"></i></span>
@@ -136,9 +139,9 @@
                     <select name="travel_trip_id" id="tripSelect" class="form-select @error('travel_trip_id') is-invalid @enderror" required onchange="onTripSelectChanged(this.value)">
                         @foreach($trips as $t)
                             @php
-                                $depDateFormatted = $t->departure_date ? $t->departure_date->format('d M Y (h:i A)') : __('No Date');
+                                $depDateFormatted = $t->formattedDepartureWithDay(true);
                                 $depDateYmd = $t->departure_date ? $t->departure_date->format('Y-m-d') : '';
-                                $retDateFormatted = $t->return_date ? $t->return_date->format('d M Y (h:i A)') : __('No Date');
+                                $retDateFormatted = $t->formattedReturnWithDay(true);
                                 $freeSeats = $t->availableSeatsCount();
                             @endphp
                             <option value="{{ $t->id }}" 
@@ -189,7 +192,7 @@
                                         <i class="fas fa-plane-departure text-success me-1"></i> {{ __('Departure Date & Time') }}
                                     </span>
                                     <span class="fw-bold text-dark small d-block mt-1" id="tripScheduleDeparture">
-                                        {{ $selectedTrip && $selectedTrip->departure_date ? $selectedTrip->departure_date->format('d M Y — h:i A') : __('Not Set') }}
+                                        {{ $selectedTrip ? $selectedTrip->formattedDepartureWithDay(true) : __('Not Set') }}
                                     </span>
                                     <span class="text-muted extra-small d-block mt-1" id="tripScheduleFromCity">
                                         <i class="fas fa-map-marker-alt text-danger me-1"></i> {{ $selectedTrip ? tdb($selectedTrip->departure_city) : '' }}
@@ -202,7 +205,7 @@
                                         <i class="fas fa-plane-arrival text-danger me-1"></i> {{ __('Return Date & Time') }}
                                     </span>
                                     <span class="fw-bold text-dark small d-block mt-1" id="tripScheduleReturn">
-                                        {{ $selectedTrip && $selectedTrip->return_date ? $selectedTrip->return_date->format('d M Y — h:i A') : __('Not Set') }}
+                                        {{ $selectedTrip ? $selectedTrip->formattedReturnWithDay(true) : __('Not Set') }}
                                     </span>
                                     <span class="text-muted extra-small d-block mt-1" id="tripScheduleToCity">
                                         <i class="fas fa-map-marker-alt text-primary me-1"></i> {{ $selectedTrip ? tdb($selectedTrip->destination_city) : '' }}
@@ -889,7 +892,24 @@
         const select = document.getElementById('tripSelect');
         const alertBox = document.getElementById('noTripsForDateAlert');
         const badge = document.getElementById('tripsCountBadge');
+        const dayBadge = document.getElementById('filterDayBadge');
         if (!select) return;
+
+        if (dayBadge) {
+            if (targetDate) {
+                const parts = targetDate.split('-');
+                if (parts.length === 3) {
+                    const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                    const dayNamesEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                    const dayNamesAr = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+                    const idx = d.getDay();
+                    dayBadge.innerHTML = `<i class="fas fa-calendar-day me-1"></i>${dayNamesEn[idx]} / ${dayNamesAr[idx]}`;
+                    dayBadge.style.display = 'inline-block';
+                }
+            } else {
+                dayBadge.style.display = 'none';
+            }
+        }
 
         let matchingTripId = null;
         let matchCount = 0;

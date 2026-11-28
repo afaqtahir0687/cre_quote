@@ -217,7 +217,7 @@
                 @if($booking->trip)
                     <div class="text-lg-end">
                         <span class="extra-small opacity-75 d-block text-uppercase">{{ __('Departure Schedule') }}</span>
-                        <span class="fw-bold fs-6 d-block">{{ $booking->trip->departure_date ? $booking->trip->departure_date->format('d M Y, h:i A') : '—' }}</span>
+                        <span class="fw-bold fs-6 d-block">{{ $booking->trip->departure_date ? $booking->trip->departure_date->format('l, d M Y (h:i A)') : '—' }}</span>
                         <span class="badge bg-light text-dark extra-small mt-1">
                             <i class="fas fa-calendar-day text-primary me-1"></i> {{ $booking->trip->duration_days }} {{ __('Days Trip') }}
                         </span>

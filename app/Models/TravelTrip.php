@@ -233,6 +233,53 @@ Conditions:
     }
 
     /**
+     * Format a date with day name (e.g. "Sunday, 29 Nov 2026 (03:00 AM)").
+     */
+    public static function formatWithDay($date, bool $withTime = true, bool $bilingual = false): string
+    {
+        if (!$date) return '';
+        $carbon = $date instanceof \Carbon\Carbon ? $date : \Carbon\Carbon::parse($date);
+        
+        $dayEn = $carbon->format('l');
+        $daysAr = [
+            'Sunday' => 'الأحد',
+            'Monday' => 'الاثنين',
+            'Tuesday' => 'الثلاثاء',
+            'Wednesday' => 'الأربعاء',
+            'Thursday' => 'الخميس',
+            'Friday' => 'الجمعة',
+            'Saturday' => 'السبت',
+        ];
+        $dayAr = $daysAr[$dayEn] ?? '';
+
+        $dayDisplay = $bilingual && $dayAr ? "{$dayEn} ({$dayAr})" : $dayEn;
+        $dateStr = $carbon->format('d M Y');
+        
+        if ($withTime) {
+            $timeStr = $carbon->format('h:i A');
+            return "{$dayDisplay}, {$dateStr} ({$timeStr})";
+        }
+
+        return "{$dayDisplay}, {$dateStr}";
+    }
+
+    /**
+     * Formatted departure datetime with day of week.
+     */
+    public function formattedDepartureWithDay(bool $bilingual = false): string
+    {
+        return self::formatWithDay($this->departure_date, true, $bilingual);
+    }
+
+    /**
+     * Formatted return datetime with day of week.
+     */
+    public function formattedReturnWithDay(bool $bilingual = false): string
+    {
+        return self::formatWithDay($this->return_date, true, $bilingual);
+    }
+
+    /**
      * Check if bus is completely sold out.
      */
     public function isSoldOut(): bool

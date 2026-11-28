@@ -54,8 +54,8 @@
                     <i class="fas fa-clock"></i>
                 </div>
             </div>
-            <strong class="text-dark fs-6 d-block">{{ $trip->departure_date ? $trip->departure_date->format('d M, Y - h:i A') : 'N/A' }}</strong>
-            <span class="text-muted extra-small mt-auto">{{ __('Return:') }} {{ $trip->return_date ? $trip->return_date->format('d M, Y') : __('Open') }}</span>
+            <strong class="text-dark fs-6 d-block">{{ $trip->departure_date ? $trip->departure_date->format('l, d M Y — h:i A') : 'N/A' }}</strong>
+            <span class="text-muted extra-small mt-auto">{{ __('Return:') }} {{ $trip->return_date ? $trip->return_date->format('l, d M Y') : __('Open') }}</span>
         </div>
     </div>
     <div class="col-sm-6 col-md-3">
