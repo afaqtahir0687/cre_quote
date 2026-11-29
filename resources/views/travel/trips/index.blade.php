@@ -233,13 +233,18 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item py-2" href="{{ route('travel.trips.manifest', $trip->id) }}" target="_blank">
-                                        <i class="fas fa-clipboard-list me-2 text-info"></i> {{ __('Trip Manifest (بيان الرحلة)') }}
+                                    <a class="dropdown-item py-2" href="{{ route('travel.trips.manifest', ['trip' => $trip->id, 'type' => 'driver']) }}" target="_blank">
+                                        <i class="fas fa-bus me-2 text-success"></i> {{ __('Driver Manifest (بيان السائق)') }}
                                     </a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item py-2" href="{{ route('travel.trips.manifest_pdf', $trip->id) }}" target="_blank">
-                                        <i class="fas fa-file-pdf me-2 text-danger"></i> {{ __('Download Manifest PDF') }}
+                                    <a class="dropdown-item py-2" href="{{ route('travel.trips.manifest', ['trip' => $trip->id, 'type' => 'office']) }}" target="_blank">
+                                        <i class="fas fa-building me-2 text-primary"></i> {{ __('Office Manifest (بيان المكتب)') }}
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item py-2 text-danger" href="{{ route('travel.trips.manifest_pdf', ['trip' => $trip->id, 'type' => 'driver']) }}" target="_blank">
+                                        <i class="fas fa-file-pdf me-2 text-danger"></i> {{ __('Download Driver PDF') }}
                                     </a>
                                 </li>
                                 @if($availableSeats > 0)

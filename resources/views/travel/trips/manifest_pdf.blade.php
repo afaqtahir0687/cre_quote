@@ -1,4 +1,7 @@
 @php
+    $manifestType = $manifestType ?? request('type', 'office');
+    $isDriver = $manifestType === 'driver';
+
     $isAr = app()->getLocale() === 'ar';
     $dir = $isAr ? 'rtl' : 'ltr';
 
@@ -18,7 +21,7 @@
 <html lang="{{ app()->getLocale() }}" dir="{{ $dir }}">
 <head>
     <meta charset="UTF-8">
-    <title>{{ __('Trip Manifest') }} - {{ $trip->trip_code }}</title>
+    <title>{{ $isDriver ? __('Driver Manifest') : __('Trip Manifest') }} - {{ $trip->trip_code }}</title>
     <style>
         body {
             font-family: 'amiri', 'dejavusans', sans-serif;
@@ -87,6 +90,14 @@
         .sar-col { width: 7%; text-align: right; font-weight: bold; }
         .htl-col { width: 8%; text-align: center; }
 
+        /* Driver Copy specific columns */
+        .driver-sn-col { width: 5%; font-weight: bold; text-align: center; }
+        .driver-name-col { width: 28%; font-weight: bold; }
+        .driver-nat-col { width: 9%; text-align: center; font-weight: bold; }
+        .driver-iqama-col { width: 18%; text-align: center; }
+        .driver-mobile-col { width: 18%; text-align: center; }
+        .driver-loc-col { width: 22%; text-align: center; }
+
         /* Summary Footer */
         .summary-table {
             margin-top: 4px;
@@ -125,34 +136,35 @@
                 <div style="margin-top: 2px;"><strong>2.</strong> {{ $trip->driver_2_name ?: 'SHOWKAT' }} &bull; <strong>{{ $trip->driver_2_nationality ?: 'PAK' }}</strong> &bull; {{ $trip->driver_2_phone ?: '2620061750' }}</div>
             </td>
 
-            <!-- Center Heading -->
+            <!-- Center Heading (Compact) -->
             <td style="width: 34%;" class="center-cell">
-                @if($logoSrc)
-                    <div style="text-align: center; margin-bottom: 2px;">
-                        <img src="{{ $logoSrc }}" style="max-height: 28px; max-width: 110px;" alt="Logo">
-                    </div>
-                @endif
-                <div style="font-size: 10pt; font-weight: bold; color: #0A6FB7;">{{ $trip->shop?->name ?? 'UMRAH TRAVEL AGENCY' }}</div>
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 2px;">
+                    <tr>
+                        <td style="text-align: center; vertical-align: middle; padding: 0;">
+                            @if($logoSrc)
+                                <img src="{{ $logoSrc }}" style="max-height: 22px; max-width: 50px; vertical-align: middle; margin-right: 4px;" alt="Logo">
+                            @endif
+                            <span style="font-size: 9.5pt; font-weight: bold; color: #0A6FB7; vertical-align: middle;">{{ $trip->shop?->name ?? 'UMRAH TRAVEL AGENCY' }}</span>
+                        </td>
+                    </tr>
+                </table>
                 @php
                     $manifestCr = $shop?->cr_number ?: ($setting?->company_cr_no ?? null);
                     $manifestLicense = $shop?->license_number ?: ($setting?->company_license_no ?? null);
-                    $manifestTagline = $shop?->tagline ?: ($setting?->company_tagline ?? null);
                 @endphp
-                @if($manifestTagline)
-                    <div style="font-size: 6.8pt; color: #0284c7; font-style: italic; margin-top: 1px;">{{ $manifestTagline }}</div>
-                @endif
                 @if($manifestCr || $manifestLicense)
-                    <div style="font-size: 6.5pt; color: #4b5563; margin-top: 1px;">
+                    <div style="font-size: 6.2pt; color: #4b5563; margin-top: 1px;">
                         @if($manifestCr)<strong>CR:</strong> {{ $manifestCr }}@endif
                         @if($manifestCr && $manifestLicense) &bull; @endif
                         @if($manifestLicense)<strong>{{ __('License') }}:</strong> {{ $manifestLicense }}@endif
                     </div>
                 @endif
-                <div style="font-size: 8.5pt; font-weight: bold; margin-top: 1px;">{{ __('TRIP MANIFEST & BUS STATEMENT') }}</div>
-                <div style="font-size: 7.5pt; font-weight: bold; color: #FA7436;">
-                    {{ $trip->departure_city }} &rarr; {{ $trip->destination_city }} ({{ $trip->duration_days }} {{ __('Days') }})
+                <div style="font-size: 8pt; font-weight: bold; margin-top: 1px;">
+                    {{ $isDriver ? __('DRIVER TRIP MANIFEST / بيان ركاب الحافلة') : __('TRIP MANIFEST & BUS STATEMENT') }}
                 </div>
-                <div style="font-size: 6.5pt; color: #4b5563;">{{ $trip->title }} &bull; {{ $trip->trip_code }}</div>
+                <div style="font-size: 7.2pt; font-weight: bold; color: #FA7436;">
+                    {{ $trip->departure_city }} &rarr; {{ $trip->destination_city }} ({{ $trip->duration_days }} {{ __('Days') }}) &bull; {{ $trip->trip_code }}
+                </div>
             </td>
 
             <!-- Trip Meta -->
@@ -165,22 +177,35 @@
         </tr>
     </table>
 
-    <!-- Passenger Manifest Table (Complete full headings) -->
+    <!-- Passenger Manifest Table -->
     <table class="manifest-table">
         <thead>
-            <tr>
-                <th class="sn-col">{{ __('Seat #') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('المقعد') }}</span></th>
-                <th class="name-col">{{ __('Passenger Name') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('اسم الراكب') }}</span></th>
-                <th class="nat-col">{{ __('Nationality') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('الجنسية') }}</span></th>
-                <th class="iqama-col">{{ __('Iqama / Passport') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('رقم الهوية / الجواز') }}</span></th>
-                <th class="mobile-col">{{ __('Mobile Number') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('رقم الجوال') }}</span></th>
-                <th class="tkt-col">{{ __('Ticket #') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('رقم التذكرة') }}</span></th>
-                <th class="day-col">{{ __('Type/Dur') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('النوع/المدة') }}</span></th>
-                <th class="loc-col">{{ __('Pickup & Drop') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('الركوب والنزول') }}</span></th>
-                <th class="unp-col">{{ __('Unpaid') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('المتبقي') }}</span></th>
-                <th class="sar-col">{{ __('Total (SAR)') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('المبلغ (ريال)') }}</span></th>
-                <th class="htl-col">{{ __('Hotel') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('الفندق') }}</span></th>
-            </tr>
+            @if($isDriver)
+                <!-- Driver Copy Columns (No Financials or Hotel) -->
+                <tr>
+                    <th class="driver-sn-col">{{ __('Seat #') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('المقعد') }}</span></th>
+                    <th class="driver-name-col">{{ __('Passenger Name') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('اسم الراكب') }}</span></th>
+                    <th class="driver-nat-col">{{ __('Nationality') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('الجنسية') }}</span></th>
+                    <th class="driver-iqama-col">{{ __('Iqama / Passport') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('رقم الهوية / الجواز') }}</span></th>
+                    <th class="driver-mobile-col">{{ __('Mobile Number') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('رقم الجوال') }}</span></th>
+                    <th class="driver-loc-col">{{ __('Pickup & Drop') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('الركوب والنزول') }}</span></th>
+                </tr>
+            @else
+                <!-- Office Copy Columns (Full Financials, Ticket, Duration & Hotel) -->
+                <tr>
+                    <th class="sn-col">{{ __('Seat #') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('المقعد') }}</span></th>
+                    <th class="name-col">{{ __('Passenger Name') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('اسم الراكب') }}</span></th>
+                    <th class="nat-col">{{ __('Nationality') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('الجنسية') }}</span></th>
+                    <th class="iqama-col">{{ __('Iqama / Passport') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('رقم الهوية / الجواز') }}</span></th>
+                    <th class="mobile-col">{{ __('Mobile Number') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('رقم الجوال') }}</span></th>
+                    <th class="tkt-col">{{ __('Ticket #') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('رقم التذكرة') }}</span></th>
+                    <th class="day-col">{{ __('Type/Dur') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('النوع/المدة') }}</span></th>
+                    <th class="loc-col">{{ __('Pickup & Drop') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('الركوب والنزول') }}</span></th>
+                    <th class="unp-col">{{ __('Unpaid') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('المتبقي') }}</span></th>
+                    <th class="sar-col">{{ __('Total (SAR)') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('المبلغ (ريال)') }}</span></th>
+                    <th class="htl-col">{{ __('Hotel') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('الفندق') }}</span></th>
+                </tr>
+            @endif
         </thead>
         <tbody>
             @php
@@ -207,17 +232,17 @@
                         }
 
                         $dayTag = $b->isOneWay() ? '1-WAY' : (($trip->duration_days ?: 3) . 'D');
-                        $loc = $b->pickup_location ?: ($b->shop?->name ?: 'OFICE');
+                        $loc = $b->pickup_location ?: ($b->shop?->name ?: 'OFFICE');
                         $drop = $b->dropoff_location ?: '';
                         $retDrop = $b->return_dropoff_location ?: '';
-                        if (strlen($loc) > 9) {
-                            $loc = substr($loc, 0, 8) . '.';
+                        if (strlen($loc) > 10) {
+                            $loc = substr($loc, 0, 9) . '.';
                         }
-                        if (strlen($drop) > 9) {
-                            $drop = substr($drop, 0, 8) . '.';
+                        if (strlen($drop) > 10) {
+                            $drop = substr($drop, 0, 9) . '.';
                         }
-                        if (strlen($retDrop) > 9) {
-                            $retDrop = substr($retDrop, 0, 8) . '.';
+                        if (strlen($retDrop) > 10) {
+                            $retDrop = substr($retDrop, 0, 9) . '.';
                         }
 
                         $tkt = preg_replace('/[^0-9]/', '', $b->booking_reference);
@@ -229,67 +254,121 @@
                         }
                     }
                 @endphp
-                <tr>
-                    <td class="sn-col">
-                        <strong>{{ $sn }}</strong>
-                    </td>
-                    <td class="name-col">
-                        @if($b)
-                            {{ strtoupper($b->passenger_name) }}
-                        @else
-                            <span style="color: #9ca3af; font-weight: normal;">-- AVAILABLE --</span>
-                        @endif
-                    </td>
-                    <td class="nat-col">{{ $b ? $nat : '' }}</td>
-                    <td class="iqama-col">{{ $b ? ($b->passenger_id_number ?: '--') : '' }}</td>
-                    <td class="mobile-col">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
-                    <td class="tkt-col">{{ $b ? $tkt : '' }}</td>
-                    <td class="day-col">{{ $b ? $dayTag : '' }}</td>
-                    <td class="loc-col" style="font-size: 5pt; line-height: 1.1;">
-                        @if($b)
-                            <div><span style="color: #16a34a; font-weight: bold;">P:</span> {{ $loc }}</div>
-                            @if(!empty($drop))
-                                <div style="color: #dc2626;"><span style="font-weight: bold;">D:</span> {{ $drop }}</div>
+                @if($isDriver)
+                    <!-- Driver Row -->
+                    <tr>
+                        <td class="driver-sn-col"><strong>{{ $sn }}</strong></td>
+                        <td class="driver-name-col">
+                            @if($b)
+                                {{ strtoupper($b->passenger_name) }}
+                            @else
+                                <span style="color: #9ca3af; font-weight: normal;">-- AVAILABLE --</span>
                             @endif
-                            @if(!empty($retDrop))
-                                <div style="color: #b45309;"><span style="font-weight: bold;">R:</span> {{ $retDrop }}</div>
+                        </td>
+                        <td class="driver-nat-col">{{ $b ? $nat : '' }}</td>
+                        <td class="driver-iqama-col">{{ $b ? ($b->passenger_id_number ?: '--') : '' }}</td>
+                        <td class="driver-mobile-col">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
+                        <td class="driver-loc-col" style="font-size: 5pt; line-height: 1.1;">
+                            @if($b)
+                                <div><span style="color: #16a34a; font-weight: bold;">P:</span> {{ $loc }}</div>
+                                @if(!empty($drop))
+                                    <div style="color: #dc2626;"><span style="font-weight: bold;">D:</span> {{ $drop }}</div>
+                                @endif
+                                @if(!empty($retDrop))
+                                    <div style="color: #b45309;"><span style="font-weight: bold;">R:</span> {{ $retDrop }}</div>
+                                @endif
                             @endif
-                        @endif
-                    </td>
-                    <td class="unp-col">{{ $b ? ((float)$b->balance_due > 0 ? number_format($b->balance_due, 0) : '0') : '' }}</td>
-                    <td class="sar-col">{{ $b ? number_format($b->total_amount, 0) : '' }}</td>
-                    <td class="htl-col">{{ $b ? $htl : '' }}</td>
-                </tr>
+                        </td>
+                    </tr>
+                @else
+                    <!-- Office Row -->
+                    <tr>
+                        <td class="sn-col"><strong>{{ $sn }}</strong></td>
+                        <td class="name-col">
+                            @if($b)
+                                {{ strtoupper($b->passenger_name) }}
+                            @else
+                                <span style="color: #9ca3af; font-weight: normal;">-- AVAILABLE --</span>
+                            @endif
+                        </td>
+                        <td class="nat-col">{{ $b ? $nat : '' }}</td>
+                        <td class="iqama-col">{{ $b ? ($b->passenger_id_number ?: '--') : '' }}</td>
+                        <td class="mobile-col">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
+                        <td class="tkt-col">{{ $b ? $tkt : '' }}</td>
+                        <td class="day-col">{{ $b ? $dayTag : '' }}</td>
+                        <td class="loc-col" style="font-size: 5pt; line-height: 1.1;">
+                            @if($b)
+                                <div><span style="color: #16a34a; font-weight: bold;">P:</span> {{ $loc }}</div>
+                                @if(!empty($drop))
+                                    <div style="color: #dc2626;"><span style="font-weight: bold;">D:</span> {{ $drop }}</div>
+                                @endif
+                                @if(!empty($retDrop))
+                                    <div style="color: #b45309;"><span style="font-weight: bold;">R:</span> {{ $retDrop }}</div>
+                                @endif
+                            @endif
+                        </td>
+                        <td class="unp-col">{{ $b ? ((float)$b->balance_due > 0 ? number_format($b->balance_due, 0) : '0') : '' }}</td>
+                        <td class="sar-col">{{ $b ? number_format($b->total_amount, 0) : '' }}</td>
+                        <td class="htl-col">{{ $b ? $htl : '' }}</td>
+                    </tr>
+                @endif
             @endfor
         </tbody>
     </table>
 
     <!-- Totals Summary Bar -->
     <table class="summary-table">
-        <tr>
-            <td style="width: 25%;">{{ __('BOOKED SEATS') }}: <span style="color: #0A6FB7;">{{ $bookedCount }} / {{ $totalSeats }}</span></td>
-            <td style="width: 25%;">{{ __('TOTAL COLLECTED (PAID)') }}: <span style="color: #059669;">SAR {{ number_format($sumPaid, 2) }}</span></td>
-            <td style="width: 25%; color: #dc2626;">{{ __('TOTAL UNPAID') }}: SAR {{ number_format($sumUnpaid, 2) }}</td>
-            <td style="width: 25%; color: #0A6FB7;">{{ __('GROSS TRIP VALUE (SAR)') }}: SAR {{ number_format($sumTotal, 2) }}</td>
-        </tr>
+        @if($isDriver)
+            <!-- Driver Operational Summary (No Financials) -->
+            <tr>
+                <td style="width: 33.3%;">{{ __('TOTAL BUS SEATS') }}: <span style="color: #0A6FB7;">{{ $totalSeats }}</span></td>
+                <td style="width: 33.3%;">{{ __('CONFIRMED PASSENGERS') }}: <span style="color: #059669;">{{ $bookedCount }}</span></td>
+                <td style="width: 33.4%;">{{ __('VACANT SEATS') }}: <span style="color: #6b7280;">{{ $totalSeats - $bookedCount }}</span></td>
+            </tr>
+        @else
+            <!-- Office Financial Summary -->
+            <tr>
+                <td style="width: 25%;">{{ __('BOOKED SEATS') }}: <span style="color: #0A6FB7;">{{ $bookedCount }} / {{ $totalSeats }}</span></td>
+                <td style="width: 25%;">{{ __('TOTAL COLLECTED (PAID)') }}: <span style="color: #059669;">SAR {{ number_format($sumPaid, 2) }}</span></td>
+                <td style="width: 25%; color: #dc2626;">{{ __('TOTAL UNPAID') }}: SAR {{ number_format($sumUnpaid, 2) }}</td>
+                <td style="width: 25%; color: #0A6FB7;">{{ __('GROSS TRIP VALUE (SAR)') }}: SAR {{ number_format($sumTotal, 2) }}</td>
+            </tr>
+        @endif
     </table>
 
     <!-- Signatures -->
     <table class="signatures-table">
-        <tr>
-            <td style="width: 33%;">
-                <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Driver 1 Signature / توقيع واستلام السائق') }}</div>
-                <div style="color: #6b7280; font-size: 6.5pt;">{{ $trip->driver_1_name ?: 'Adnan Khan' }} ____________________</div>
-            </td>
-            <td style="width: 34%;">
-                <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Bus Conductor / موجه ومسؤول الحافلة') }}</div>
-                <div style="color: #6b7280; font-size: 6.5pt;">________________________________________</div>
-            </td>
-            <td style="width: 33%;">
-                <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Agency Stamp / ختم وتوقيع المنشأة') }}</div>
-                <div style="color: #6b7280; font-size: 6.5pt;">{{ $trip->shop?->name ?? 'Verified Agency Official' }}</div>
-            </td>
-        </tr>
+        @if($isDriver)
+            <tr>
+                <td style="width: 33%;">
+                    <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Driver 1 Receipt / توقيع واستلام السائق') }}</div>
+                    <div style="color: #6b7280; font-size: 6.5pt;">{{ $trip->driver_1_name ?: 'Adnan Khan' }} ____________________</div>
+                </td>
+                <td style="width: 34%;">
+                    <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Bus Conductor / موجه ومسؤول الحافلة') }}</div>
+                    <div style="color: #6b7280; font-size: 6.5pt;">________________________________________</div>
+                </td>
+                <td style="width: 33%;">
+                    <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Station Supervisor / مشرف محطة الانطلاق') }}</div>
+                    <div style="color: #6b7280; font-size: 6.5pt;">{{ $trip->shop?->name ?? 'Verified Agency Official' }}</div>
+                </td>
+            </tr>
+        @else
+            <tr>
+                <td style="width: 33%;">
+                    <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Driver 1 Signature / توقيع واستلام السائق') }}</div>
+                    <div style="color: #6b7280; font-size: 6.5pt;">{{ $trip->driver_1_name ?: 'Adnan Khan' }} ____________________</div>
+                </td>
+                <td style="width: 34%;">
+                    <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Bus Conductor / موجه ومسؤول الحافلة') }}</div>
+                    <div style="color: #6b7280; font-size: 6.5pt;">________________________________________</div>
+                </td>
+                <td style="width: 33%;">
+                    <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Agency Stamp / ختم وتوقيع المنشأة') }}</div>
+                    <div style="color: #6b7280; font-size: 6.5pt;">{{ $trip->shop?->name ?? 'Verified Agency Official' }}</div>
+                </td>
+            </tr>
+        @endif
     </table>
 
     <div style="text-align: center; font-size: 6pt; color: #6b7280; margin-top: 3px;">

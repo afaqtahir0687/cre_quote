@@ -25,12 +25,34 @@
         </div>
     </div>
     <div class="d-flex align-items-center gap-2 flex-wrap">
-        <a href="{{ route('travel.trips.manifest', $trip->id) }}" target="_blank" class="btn btn-outline-primary d-flex align-items-center shadow-sm">
-            <i class="fas fa-file-invoice text-primary me-2"></i> {{ __('Trip Manifest / بيان الرحلة') }}
-        </a>
-        <a href="{{ route('travel.trips.manifest_pdf', $trip->id) }}" target="_blank" class="btn btn-outline-danger d-flex align-items-center shadow-sm">
-            <i class="fas fa-file-pdf text-danger me-2"></i> {{ __('PDF Manifest') }}
-        </a>
+        <div class="dropdown">
+            <button class="btn btn-outline-primary dropdown-toggle d-flex align-items-center shadow-sm" type="button" data-bs-toggle="dropdown">
+                <i class="fas fa-clipboard-list me-2"></i> {{ __('Manifest / بيان الرحلة') }}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow">
+                <li>
+                    <a class="dropdown-item py-2" href="{{ route('travel.trips.manifest', ['trip' => $trip->id, 'type' => 'driver']) }}" target="_blank">
+                        <i class="fas fa-bus text-success me-2"></i> {{ __('Driver Manifest (نسخة السائق)') }}
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item py-2" href="{{ route('travel.trips.manifest', ['trip' => $trip->id, 'type' => 'office']) }}" target="_blank">
+                        <i class="fas fa-building text-primary me-2"></i> {{ __('Office Manifest (نسخة المكتب)') }}
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <a class="dropdown-item py-2 text-danger" href="{{ route('travel.trips.manifest_pdf', ['trip' => $trip->id, 'type' => 'driver']) }}" target="_blank">
+                        <i class="fas fa-file-pdf text-danger me-2"></i> {{ __('Driver PDF (A4)') }}
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item py-2 text-danger" href="{{ route('travel.trips.manifest_pdf', ['trip' => $trip->id, 'type' => 'office']) }}" target="_blank">
+                        <i class="fas fa-file-pdf text-danger me-2"></i> {{ __('Office PDF (A4)') }}
+                    </a>
+                </li>
+            </ul>
+        </div>
         @if(!$isEmployee)
         <a href="{{ route('travel.trips.edit', $trip->id) }}" class="btn btn-outline-info d-flex align-items-center shadow-sm">
             <i class="fas fa-edit me-2"></i> {{ __('Edit Trip') }}
@@ -332,9 +354,17 @@
                     <span class="text-muted extra-small">{{ $trip->bookedSeatsCount() }} {{ __('passengers registered on this bus') }}</span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <a href="{{ route('travel.trips.manifest_pdf', $trip->id) }}" target="_blank" class="btn btn-sm btn-outline-danger">
-                        <i class="fas fa-file-pdf me-1"></i> {{ __('Download Statement PDF') }}
-                    </a>
+                    <div class="btn-group btn-group-sm">
+                        <a href="{{ route('travel.trips.manifest', ['trip' => $trip->id, 'type' => 'driver']) }}" target="_blank" class="btn btn-outline-success">
+                            <i class="fas fa-bus me-1"></i> {{ __('Driver Copy') }}
+                        </a>
+                        <a href="{{ route('travel.trips.manifest', ['trip' => $trip->id, 'type' => 'office']) }}" target="_blank" class="btn btn-outline-primary">
+                            <i class="fas fa-building me-1"></i> {{ __('Office Copy') }}
+                        </a>
+                        <a href="{{ route('travel.trips.manifest_pdf', ['trip' => $trip->id, 'type' => 'driver']) }}" target="_blank" class="btn btn-outline-danger">
+                            <i class="fas fa-file-pdf me-1"></i> PDF
+                        </a>
+                    </div>
                     @if($trip->availableSeatsCount() > 0)
                         <a href="{{ route('travel.bookings.create', ['trip_id' => $trip->id]) }}" class="btn btn-sm btn-primary-modern">
                             <i class="fas fa-plus-circle me-1"></i> {{ __('Book Passenger') }}

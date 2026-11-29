@@ -380,8 +380,9 @@ class TravelTripController extends Controller
             ->findOrFail($id);
 
         $bookings = $trip->confirmedBookings->sortBy('seat_number');
+        $manifestType = request('type') === 'driver' ? 'driver' : 'office';
 
-        return view('travel.trips.manifest', compact('trip', 'bookings'));
+        return view('travel.trips.manifest', compact('trip', 'bookings', 'manifestType'));
     }
 
     /**
@@ -398,6 +399,7 @@ class TravelTripController extends Controller
             ->findOrFail($id);
 
         $bookings = $trip->confirmedBookings->sortBy('seat_number');
+        $manifestType = request('type') === 'driver' ? 'driver' : 'office';
 
         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8',
@@ -414,10 +416,11 @@ class TravelTripController extends Controller
             $mpdf->SetDirectionality('rtl');
         }
 
-        $html = view('travel.trips.manifest_pdf', compact('trip', 'bookings'))->render();
+        $html = view('travel.trips.manifest_pdf', compact('trip', 'bookings', 'manifestType'))->render();
         $mpdf->WriteHTML($html);
 
-        $filename = 'Trip-Manifest-' . $trip->trip_code . '-' . date('Ymd') . '.pdf';
+        $prefix = $manifestType === 'driver' ? 'Driver-Manifest-' : 'Office-Manifest-';
+        $filename = $prefix . $trip->trip_code . '-' . date('Ymd') . '.pdf';
         $disposition = request()->has('download') ? 'attachment' : 'inline';
 
         return response($mpdf->Output('', 'S'))
