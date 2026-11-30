@@ -99,10 +99,7 @@ class TravelBookingController extends Controller
         }
 
         $bookings = $query->paginate(15)->withQueryString();
-        $trips = TravelTrip::forCurrentShop()
-            ->orderByRaw("CASE WHEN departure_date >= NOW() AND status = 'upcoming' THEN 0 ELSE 1 END")
-            ->orderBy('id', 'desc')
-            ->get();
+        $trips = TravelTrip::forCurrentShop()->latest('id')->get();
         $employees = $isAdmin ? \App\Models\Employee::orderBy('name')->get() : collect();
         $currentShop = current_shop();
         $branches = ($isAdmin && $currentShop && !$currentShop->parent_shop_id) ? $currentShop->branches : collect();
@@ -126,10 +123,9 @@ class TravelBookingController extends Controller
      */
     public function create(Request $request)
     {
-        // Order trips with active upcoming trips first, newest created first
+        // Only load active upcoming trips (past / departed trips are removed from booking dropdown)
         $trips = TravelTrip::forCurrentShop()
-            ->whereNotIn('status', ['cancelled'])
-            ->orderByRaw("CASE WHEN departure_date >= NOW() AND status = 'upcoming' THEN 0 ELSE 1 END")
+            ->activeUpcoming()
             ->orderBy('id', 'desc')
             ->get();
 
@@ -149,7 +145,7 @@ class TravelBookingController extends Controller
 
         if (!$selectedTrip && $trips->count() > 0) {
             // Default to the newest active upcoming trip
-            $selectedTrip = $trips->first(fn($t) => !$t->isPastTrip()) ?? $trips->first();
+            $selectedTrip = $trips->first();
         }
 
         $selectedSeat = $request->filled('seat') ? (int) $request->seat : null;
@@ -635,9 +631,13 @@ class TravelBookingController extends Controller
         }
 
         $trips = TravelTrip::forCurrentShop()
-            ->orderByRaw("CASE WHEN departure_date >= NOW() AND status = 'upcoming' THEN 0 ELSE 1 END")
+            ->activeUpcoming()
             ->orderBy('id', 'desc')
             ->get();
+
+        if ($booking->trip && !$trips->contains('id', $booking->trip->id)) {
+            $trips->prepend($booking->trip);
+        }
         $employees = \App\Models\Employee::orderBy('name')->get();
 
         $isAdmin = auth()->user()->isSuperAdmin() || auth()->user()->isAdmin();

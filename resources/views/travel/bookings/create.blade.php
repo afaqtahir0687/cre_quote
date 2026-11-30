@@ -138,7 +138,7 @@
                         <span class="input-group-text bg-light text-primary border-end-0"><i class="fas fa-calendar-day"></i></span>
                         <input type="date" id="tripDepartureDateFilter" class="form-control" 
                                min="{{ date('Y-m-d') }}"
-                               value="{{ $selectedTrip && $selectedTrip->departure_date && !$selectedTrip->isPastTrip() ? $selectedTrip->departure_date->format('Y-m-d') : date('Y-m-d') }}"
+                               value="{{ date('Y-m-d') }}"
                                placeholder="YYYY-MM-DD" title="{{ __('Pick a departure date to filter trips') }}">
                         <button type="button" class="btn btn-outline-secondary btn-sm" id="clearTripDateFilterBtn" title="{{ __('Show all scheduled trips') }}">
                             <i class="fas fa-calendar-check me-1"></i> {{ __('All Dates') }}
@@ -152,6 +152,9 @@
                 <div class="mb-3">
                     <label class="form-label fw-bold text-dark small">{{ __('Scheduled Trip / Route *') }}</label>
                     <select name="travel_trip_id" id="tripSelect" class="form-select @error('travel_trip_id') is-invalid @enderror" required onchange="onTripSelectChanged(this.value)">
+                        @if($trips->isEmpty())
+                            <option value="" disabled selected>{{ __('No active upcoming trips found') }}</option>
+                        @endif
                         @foreach($trips as $t)
                             @php
                                 $isPast = $t->isPastTrip();
@@ -177,13 +180,8 @@
                                     data-departure-city="{{ tdb($t->departure_city) }}"
                                     data-destination-city="{{ tdb($t->destination_city) }}"
                                     data-is-past="{{ $isPast ? '1' : '0' }}"
-                                    {{ $isPast ? 'disabled' : '' }}
                                     {{ $selectedTrip && $selectedTrip->id == $t->id ? 'selected' : '' }}>
-                                @if($isPast)
-                                    [🔒 {{ app()->getLocale() === 'ar' ? 'غادرت ومقفلة' : 'DEPARTED / LOCKED' }}] [{{ $depDateFormatted }}] &bull; {{ $t->trip_code }} — {{ tdb($t->title) }}
-                                @else
-                                    [{{ $depDateFormatted }}] &bull; {{ $t->trip_code }} — {{ tdb($t->title) }} ({{ $freeSeats }} {{ app()->getLocale() === 'ar' ? 'مقاعد شاغرة' : 'Seats Free' }})
-                                @endif
+                                [{{ $depDateFormatted }}] &bull; {{ $t->trip_code }} — {{ tdb($t->title) }} ({{ $freeSeats }} {{ app()->getLocale() === 'ar' ? 'مقاعد شاغرة' : 'Seats Free' }})
                             </option>
                         @endforeach
                     </select>
@@ -1041,12 +1039,6 @@
         const opt = select.querySelector(`option[value="${tripId}"]`) || (select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null);
         if (!opt) return;
 
-        // Sync Date Filter input if user is not actively typing in it
-        const dateInput = document.getElementById('tripDepartureDateFilter');
-        if (dateInput && opt.dataset.departureDate && !dateInput.matches(':focus')) {
-            dateInput.value = opt.dataset.departureDate;
-        }
-
         // Update Live Banner
         const cardEl = document.getElementById('tripScheduleCard');
         if (cardEl) cardEl.style.display = 'block';
@@ -1100,28 +1092,31 @@
         }
     }
 
+    function updateFilterDayBadge(targetDate) {
+        const dayBadge = document.getElementById('filterDayBadge');
+        if (!dayBadge) return;
+        if (targetDate) {
+            const parts = targetDate.split('-');
+            if (parts.length === 3) {
+                const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+                const dayNamesEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                const dayNamesAr = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+                const idx = d.getDay();
+                dayBadge.innerHTML = `<i class="fas fa-calendar-day me-1"></i>${dayNamesEn[idx]} / ${dayNamesAr[idx]}`;
+                dayBadge.style.display = 'inline-block';
+                return;
+            }
+        }
+        dayBadge.style.display = 'none';
+    }
+
     function filterTripsByDate(targetDate) {
         const select = document.getElementById('tripSelect');
         const alertBox = document.getElementById('noTripsForDateAlert');
         const badge = document.getElementById('tripsCountBadge');
-        const dayBadge = document.getElementById('filterDayBadge');
         if (!select) return;
 
-        if (dayBadge) {
-            if (targetDate) {
-                const parts = targetDate.split('-');
-                if (parts.length === 3) {
-                    const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-                    const dayNamesEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-                    const dayNamesAr = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-                    const idx = d.getDay();
-                    dayBadge.innerHTML = `<i class="fas fa-calendar-day me-1"></i>${dayNamesEn[idx]} / ${dayNamesAr[idx]}`;
-                    dayBadge.style.display = 'inline-block';
-                }
-            } else {
-                dayBadge.style.display = 'none';
-            }
-        }
+        updateFilterDayBadge(targetDate);
 
         let matchingTripId = null;
         let matchCount = 0;
@@ -1944,10 +1939,14 @@
 
         // Initialize Departure Date Calendar Filter
         const dateFilterInput = document.getElementById('tripDepartureDateFilter');
+        const todayDateStr = '{{ date("Y-m-d") }}';
         if (dateFilterInput) {
+            dateFilterInput.value = todayDateStr;
+            updateFilterDayBadge(todayDateStr);
             dateFilterInput.addEventListener('change', function() {
                 const val = this.value;
                 if (!val) {
+                    updateFilterDayBadge(null);
                     filterTripsByDate(null);
                     return;
                 }
@@ -1959,12 +1958,9 @@
                     chosen.setHours(0, 0, 0, 0);
                     if (chosen < today) {
                         showPastDateSweetAlert(val);
-                        const currentSelectOpt = document.querySelector('#tripSelect option:checked');
-                        const fallbackDate = (currentSelectOpt && currentSelectOpt.dataset.departureDate && currentSelectOpt.dataset.isPast !== '1')
-                            ? currentSelectOpt.dataset.departureDate
-                            : '{{ date("Y-m-d") }}';
-                        this.value = fallbackDate;
-                        filterTripsByDate(this.value);
+                        this.value = todayDateStr;
+                        updateFilterDayBadge(todayDateStr);
+                        filterTripsByDate(todayDateStr);
                         return;
                     }
                 }
@@ -1975,6 +1971,7 @@
         if (clearDateFilterBtn) {
             clearDateFilterBtn.addEventListener('click', function() {
                 if (dateFilterInput) dateFilterInput.value = '';
+                updateFilterDayBadge(null);
                 filterTripsByDate(null);
             });
         }

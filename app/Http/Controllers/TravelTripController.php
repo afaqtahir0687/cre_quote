@@ -22,11 +22,22 @@ class TravelTripController extends Controller
         $query = TravelTrip::forCurrentShop()
             ->with(['employee'])
             ->withCount('confirmedBookings')
-            ->orderByRaw("CASE WHEN departure_date >= NOW() AND status = 'upcoming' THEN 0 ELSE 1 END")
             ->orderBy('id', 'desc');
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        // Status / Date filtering:
+        // Default (empty status) displays only active upcoming trips; past trips are filtered out.
+        $statusFilter = $request->query('status');
+        if ($statusFilter === 'past') {
+            $query->pastTrips();
+        } elseif ($statusFilter === 'all') {
+            // Show all trips history (both past and upcoming)
+        } elseif ($statusFilter === 'upcoming') {
+            $query->activeUpcoming()->where('status', 'upcoming');
+        } elseif (in_array($statusFilter, ['ongoing', 'completed', 'cancelled'], true)) {
+            $query->where('status', $statusFilter);
+        } else {
+            // Default: Only active & upcoming departures (past trips removed from view)
+            $query->activeUpcoming();
         }
 
         if ($request->filled('employee_id')) {
@@ -59,10 +70,10 @@ class TravelTripController extends Controller
 
         $stats = [
             'total_trips' => TravelTrip::forCurrentShop()->count(),
-            'upcoming_trips' => TravelTrip::forCurrentShop()->where('status', 'upcoming')->count(),
+            'upcoming_trips' => TravelTrip::forCurrentShop()->activeUpcoming()->count(),
             'total_bookings' => TravelBooking::forCurrentShop()->where('booking_status', 'confirmed')->count(),
             'total_revenue' => $isEmployee ? 0 : TravelBooking::forCurrentShop()->where('booking_status', 'confirmed')->sum('total_amount'),
-            'available_seats' => TravelTrip::forCurrentShop()->where('status', 'upcoming')->get()->sum(function ($t) { return $t->availableSeatsCount(); }),
+            'available_seats' => TravelTrip::forCurrentShop()->activeUpcoming()->get()->sum(function ($t) { return $t->availableSeatsCount(); }),
         ];
 
         return view('travel.trips.index', compact('trips', 'stats', 'employees', 'isEmployee'));

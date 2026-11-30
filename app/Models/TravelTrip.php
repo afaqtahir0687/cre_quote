@@ -415,6 +415,30 @@ Conditions:
     }
 
     /**
+     * Scope trips that are active and upcoming (departure date >= now and not completed/cancelled).
+     */
+    public function scopeActiveUpcoming($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('departure_date')
+              ->orWhere('departure_date', '>=', now());
+        })->whereNotIn('status', ['completed', 'cancelled']);
+    }
+
+    /**
+     * Scope trips that are past (departure date in the past or completed/cancelled).
+     */
+    public function scopePastTrips($query)
+    {
+        return $query->where(function ($q) {
+            $q->where(function ($sub) {
+                $sub->whereNotNull('departure_date')
+                    ->where('departure_date', '<', now());
+            })->orWhereIn('status', ['completed', 'cancelled']);
+        });
+    }
+
+    /**
      * Generate unique trip code.
      */
     public static function generateTripCode(int $shopId): string

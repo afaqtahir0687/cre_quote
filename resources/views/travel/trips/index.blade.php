@@ -12,14 +12,16 @@
                 <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
                 <input type="text" name="search" value="{{ request('search') }}" class="form-control border-start-0" placeholder="{{ __('Search Trip, Route, Code...') }}" onkeypress="if(event.keyCode == 13) this.form.submit()">
             </div>
-            <select name="status" class="form-select" style="max-width: 170px;" onchange="this.form.submit()">
-                <option value="">{{ __('All Statuses') }}</option>
-                <option value="upcoming" {{ request('status') === 'upcoming' ? 'selected' : '' }}>{{ __('Upcoming') }}</option>
-                <option value="ongoing" {{ request('status') === 'ongoing' ? 'selected' : '' }}>{{ __('Ongoing') }}</option>
-                <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>{{ __('Completed') }}</option>
-                <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>{{ __('Cancelled') }}</option>
+            <select name="status" class="form-select" style="max-width: 200px;" onchange="this.form.submit()">
+                <option value="" {{ !request()->filled('status') ? 'selected' : '' }}>{{ __('Active Trips / رحلات نشطة') }}</option>
+                <option value="past" {{ request('status') === 'past' ? 'selected' : '' }}>{{ __('Past Trips / رحلات سابقة') }}</option>
+                <option value="all" {{ request('status') === 'all' ? 'selected' : '' }}>{{ __('All Trips / سجل الكل') }}</option>
+                <option value="upcoming" {{ request('status') === 'upcoming' ? 'selected' : '' }}>{{ __('Upcoming / قادمة') }}</option>
+                <option value="ongoing" {{ request('status') === 'ongoing' ? 'selected' : '' }}>{{ __('Ongoing / في الطريق') }}</option>
+                <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>{{ __('Completed / منتهية') }}</option>
+                <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>{{ __('Cancelled / ملغية') }}</option>
             </select>
-            @if(request()->has('search') || request()->has('status'))
+            @if(request()->filled('search') || request()->filled('status'))
                 <a href="{{ url()->current() }}" class="btn btn-light border" title="{{ __('Clear Filters') }}"><i class="fas fa-times"></i></a>
             @endif
         </form>
@@ -124,10 +126,16 @@
     @if($trips->isEmpty())
         <div class="text-center py-5">
             <i class="fas fa-bus-alt fa-3x text-muted mb-3 opacity-25"></i>
-            <h5 class="text-muted fw-bold">{{ __('No Trips Scheduled Yet') }}</h5>
-            <p class="text-muted small">{{ __('Create your first Umrah trip or luxury coach bus route to begin reserving seats and registering pilgrims.') }}</p>
+            <h5 class="text-muted fw-bold">{{ __('No Trips Found') }}</h5>
+            <p class="text-muted small">
+                @if(!request()->filled('status'))
+                    {{ __('There are no active upcoming trips currently scheduled. You can view departed trips by selecting "Past Trips" or schedule a new trip.') }}
+                @else
+                    {{ __('No trips match your current filter criteria.') }}
+                @endif
+            </p>
             <a href="{{ route('travel.trips.create') }}" class="btn btn-primary-modern mt-2">
-                <i class="fas fa-plus me-1"></i> {{ __('Schedule First Trip') }}
+                <i class="fas fa-plus me-1"></i> {{ __('Schedule New Trip') }}
             </a>
         </div>
     @else
