@@ -92,9 +92,9 @@ class TravelBookingController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('passenger_name', 'like', "%{$search}%")
-                  ->orWhere('booking_reference', 'like', "%{$search}%")
-                  ->orWhere('passenger_phone', 'like', "%{$search}%")
-                  ->orWhere('passenger_id_number', 'like', "%{$search}%");
+                    ->orWhere('booking_reference', 'like', "%{$search}%")
+                    ->orWhere('passenger_phone', 'like', "%{$search}%")
+                    ->orWhere('passenger_id_number', 'like', "%{$search}%");
             });
         }
 
@@ -124,9 +124,10 @@ class TravelBookingController extends Controller
     public function create(Request $request)
     {
         // Only load active upcoming trips (past / departed trips are removed from booking dropdown)
+        // Ordered chronologically: today's earliest departure time first, then upcoming days in order
         $trips = TravelTrip::forCurrentShop()
             ->activeUpcoming()
-            ->orderBy('id', 'desc')
+            ->orderByRaw("CASE WHEN departure_date IS NULL THEN 1 ELSE 0 END, departure_date ASC, id ASC")
             ->get();
 
         $selectedTrip = null;
@@ -297,11 +298,7 @@ class TravelBookingController extends Controller
         $passengersInput = $request->input('passengers', []);
 
         try {
-            $firstBooking = DB::transaction(function () use (
-                $validated, $trip, $seatNumbers, $seatsCount, $shopId,
-                $totalTravelFare, $totalHotelExpense, $totalExtraCharges, $totalDiscount,
-                $totalTaxAmount, $totalAmount, $paidAmount, $balanceDue, $paymentStatus, $request, $passengersInput, $isAdmin
-            ) {
+            $firstBooking = DB::transaction(function () use ($validated, $trip, $seatNumbers, $seatsCount, $shopId, $totalTravelFare, $totalHotelExpense, $totalExtraCharges, $totalDiscount, $totalTaxAmount, $totalAmount, $paidAmount, $balanceDue, $paymentStatus, $request, $passengersInput, $isAdmin) {
                 // Strict concurrency anti-collision check inside transaction with lockForUpdate to prevent race condition across counters
                 $collision = TravelBooking::where('travel_trip_id', $trip->id)
                     ->whereIn('seat_number', $seatNumbers)
@@ -317,214 +314,221 @@ class TravelBookingController extends Controller
                 }
 
                 // Auto-create Customer in CRM if not found
-            $customerId = $validated['customer_id'] ?? null;
-            if (!$customerId) {
-                $existingCust = Customer::where('shop_id', $shopId)
-                    ->where(function($q) use ($validated) {
-                        $q->where('phone', $validated['passenger_phone']);
-                        if (!empty($validated['passenger_id_number'])) {
-                            $q->orWhere('tax_id', $validated['passenger_id_number']);
-                        }
-                    })->first();
+                $customerId = $validated['customer_id'] ?? null;
+                if (!$customerId) {
+                    $existingCust = Customer::where('shop_id', $shopId)
+                        ->where(function ($q) use ($validated) {
+                            $q->where('phone', $validated['passenger_phone']);
+                            if (!empty($validated['passenger_id_number'])) {
+                                $q->orWhere('tax_id', $validated['passenger_id_number']);
+                            }
+                        })->first();
 
-                if ($existingCust) {
-                    $customerId = $existingCust->id;
-                } else {
-                    $newCust = Customer::create([
+                    if ($existingCust) {
+                        $customerId = $existingCust->id;
+                    } else {
+                        $newCust = Customer::create([
+                            'shop_id' => $shopId,
+                            'name' => $validated['passenger_name'],
+                            'phone' => $validated['passenger_phone'],
+                            'tax_id' => $validated['passenger_id_number'] ?? null,
+                            'city' => $trip->departure_city,
+                            'country' => 'Saudi Arabia',
+                            'is_active' => true,
+                        ]);
+                        $customerId = $newCust->id;
+                    }
+                }
+
+                // Shared unique Booking Reference for this entire group reservation
+                $sharedBookingRef = TravelBooking::generateReference($shopId);
+                $invoiceId = null;
+
+                // Optional: Generate ONE official consolidated invoice for all selected seats
+                if ($request->boolean('generate_invoice') && shop_has_module('invoices')) {
+                    $shop = $trip->shop;
+                    $invPrefix = $shop->invoice_prefix ?: 'INV-';
+                    $invNumber = $invPrefix . date('Ymd') . '-' . substr(md5(uniqid()), 0, 5);
+
+                    $invoice = Invoice::create([
                         'shop_id' => $shopId,
-                        'name' => $validated['passenger_name'],
-                        'phone' => $validated['passenger_phone'],
-                        'tax_id' => $validated['passenger_id_number'] ?? null,
-                        'city' => $trip->departure_city,
-                        'country' => 'Saudi Arabia',
-                        'is_active' => true,
+                        'customer_id' => $customerId,
+                        'invoice_number' => $invNumber,
+                        'invoice_date' => now(),
+                        'due_date' => $trip->departure_date,
+                        'sub_total' => $totalTravelFare + $totalHotelExpense + $totalExtraCharges,
+                        'discount' => $totalDiscount,
+                        'tax_amount' => $totalTaxAmount,
+                        'grand_total' => $totalAmount,
+                        'paid_amount' => $paidAmount,
+                        'balance_due' => $balanceDue,
+                        'status' => $paymentStatus === 'paid' ? 'Paid' : ($paidAmount > 0 ? 'Partially Paid' : 'Unpaid'),
+                        'payment_method' => $validated['payment_method'],
+                        'notes' => "Umrah Bus Ticket - Seats: #" . implode(', #', $seatNumbers) . " ({$trip->title})",
                     ]);
-                    $customerId = $newCust->id;
+
+                    // Item lines for each seat with specific passenger name if provided
+                    $perSeatFare = round($totalTravelFare / $seatsCount, 2);
+                    foreach ($seatNumbers as $idx => $sNum) {
+                        $sPass = $passengersInput[$sNum] ?? [];
+                        $sName = !empty($sPass['name']) ? trim($sPass['name']) : ($idx === 0 ? $validated['passenger_name'] : $validated['passenger_name'] . ' (' . __('Seat') . ' #' . $sNum . ')');
+                        InvoiceItem::create([
+                            'invoice_id' => $invoice->id,
+                            'description' => "Seat #{$sNum} - {$sName} - {$trip->bus_name} ({$trip->departure_city} to {$trip->destination_city})",
+                            'quantity' => 1,
+                            'unit_price' => $perSeatFare,
+                            'total' => $perSeatFare,
+                        ]);
+                    }
+
+                    // Item: Hotel Accommodation (if applicable)
+                    if ($totalHotelExpense > 0) {
+                        $roomLabel = TravelBooking::roomTypes()[$validated['room_type'] ?? 'quad_sharing']['label'] ?? ucfirst(str_replace('_', ' ', $validated['room_type'] ?? 'quad_sharing'));
+                        InvoiceItem::create([
+                            'invoice_id' => $invoice->id,
+                            'description' => "Hotel Accommodation: " . ($validated['hotel_name'] ?: ($trip->hotel_name ?: 'Designated Hotel')) . " (" . $roomLabel . ")",
+                            'quantity' => 1,
+                            'unit_price' => $totalHotelExpense,
+                            'total' => $totalHotelExpense,
+                        ]);
+                    }
+
+                    if ($totalExtraCharges > 0) {
+                        InvoiceItem::create([
+                            'invoice_id' => $invoice->id,
+                            'description' => "Extra Charges & Service Fees",
+                            'quantity' => 1,
+                            'unit_price' => $totalExtraCharges,
+                            'total' => $totalExtraCharges,
+                        ]);
+                    }
+
+                    $invoiceId = $invoice->id;
                 }
-            }
 
-            // Shared unique Booking Reference for this entire group reservation
-            $sharedBookingRef = TravelBooking::generateReference($shopId);
-            $invoiceId = null;
+                // Create individual confirmed TravelBooking records for each seat
+                // Distribute financial totals cleanly across seats so sums equal totals exactly
+                $createdBookings = [];
+                $accumFare = 0;
+                $accumHotel = 0;
+                $accumExtra = 0;
+                $accumDisc = 0;
+                $accumTax = 0;
+                $accumTotal = 0;
+                $accumPaid = 0;
+                $accumBal = 0;
 
-            // Optional: Generate ONE official consolidated invoice for all selected seats
-            if ($request->boolean('generate_invoice') && shop_has_module('invoices')) {
-                $shop = $trip->shop;
-                $invPrefix = $shop->invoice_prefix ?: 'INV-';
-                $invNumber = $invPrefix . date('Ymd') . '-' . substr(md5(uniqid()), 0, 5);
+                $mkNights = isset($validated['makkah_nights']) ? (int) $validated['makkah_nights'] : 0;
+                $mdNights = isset($validated['madinah_nights']) ? (int) $validated['madinah_nights'] : 0;
+                $totNights = isset($validated['nights_count']) ? (int) $validated['nights_count'] : 0;
+                if ($mkNights > 0 || $mdNights > 0) {
+                    $totNights = max($totNights, ($mkNights + $mdNights));
+                }
+                $hCity = $validated['hotel_city'] ?? null;
+                if ($mkNights > 0 && $mdNights > 0) {
+                    $hCity = 'Makkah & Madinah';
+                } elseif ($mdNights > 0 && $mkNights === 0) {
+                    $hCity = 'Madinah';
+                } elseif ($mkNights > 0 && $mdNights === 0) {
+                    $hCity = 'Makkah';
+                } else {
+                    $hCity = $hCity ?: 'Makkah';
+                }
 
-                $invoice = Invoice::create([
-                    'shop_id' => $shopId,
-                    'customer_id' => $customerId,
-                    'invoice_number' => $invNumber,
-                    'invoice_date' => now(),
-                    'due_date' => $trip->departure_date,
-                    'sub_total' => $totalTravelFare + $totalHotelExpense + $totalExtraCharges,
-                    'discount' => $totalDiscount,
-                    'tax_amount' => $totalTaxAmount,
-                    'grand_total' => $totalAmount,
-                    'paid_amount' => $paidAmount,
-                    'balance_due' => $balanceDue,
-                    'status' => $paymentStatus === 'paid' ? 'Paid' : ($paidAmount > 0 ? 'Partially Paid' : 'Unpaid'),
-                    'payment_method' => $validated['payment_method'],
-                    'notes' => "Umrah Bus Ticket - Seats: #" . implode(', #', $seatNumbers) . " ({$trip->title})",
-                ]);
-
-                // Item lines for each seat with specific passenger name if provided
-                $perSeatFare = round($totalTravelFare / $seatsCount, 2);
                 foreach ($seatNumbers as $idx => $sNum) {
-                    $sPass = $passengersInput[$sNum] ?? [];
-                    $sName = !empty($sPass['name']) ? trim($sPass['name']) : ($idx === 0 ? $validated['passenger_name'] : $validated['passenger_name'] . ' (' . __('Seat') . ' #' . $sNum . ')');
-                    InvoiceItem::create([
-                        'invoice_id' => $invoice->id,
-                        'description' => "Seat #{$sNum} - {$sName} - {$trip->bus_name} ({$trip->departure_city} to {$trip->destination_city})",
-                        'quantity' => 1,
-                        'unit_price' => $perSeatFare,
-                        'total' => $perSeatFare,
+                    $isLast = ($idx === $seatsCount - 1);
+
+                    $sFare = $isLast ? ($totalTravelFare - $accumFare) : round($totalTravelFare / $seatsCount, 2);
+                    $sHotel = $isLast ? ($totalHotelExpense - $accumHotel) : round($totalHotelExpense / $seatsCount, 2);
+                    $sExtra = $isLast ? ($totalExtraCharges - $accumExtra) : round($totalExtraCharges / $seatsCount, 2);
+                    $sDisc = $isLast ? ($totalDiscount - $accumDisc) : round($totalDiscount / $seatsCount, 2);
+                    $sTax = $isLast ? ($totalTaxAmount - $accumTax) : round($totalTaxAmount / $seatsCount, 2);
+                    $sTotal = $isLast ? ($totalAmount - $accumTotal) : round($totalAmount / $seatsCount, 2);
+                    $sPaid = $isLast ? ($paidAmount - $accumPaid) : round($paidAmount / $seatsCount, 2);
+                    $sBal = $isLast ? ($balanceDue - $accumBal) : round($balanceDue / $seatsCount, 2);
+
+                    $accumFare += $sFare;
+                    $accumHotel += $sHotel;
+                    $accumExtra += $sExtra;
+                    $accumDisc += $sDisc;
+                    $accumTax += $sTax;
+                    $accumTotal += $sTotal;
+                    $accumPaid += $sPaid;
+                    $accumBal += $sBal;
+
+                    // Seat specific passenger details
+                    $seatPassenger = $passengersInput[$sNum] ?? [];
+                    $pDrop = !empty($seatPassenger['dropoff_location']) ? trim($seatPassenger['dropoff_location']) : ($validated['dropoff_location'] ?? null);
+                    $pRetDrop = !empty($seatPassenger['return_dropoff_location']) ? trim($seatPassenger['return_dropoff_location']) : ($validated['return_dropoff_location'] ?? null);
+                    if (!$isAdmin) {
+                        $pLoc = $validated['pickup_location'];
+                    } else {
+                        $pLoc = !empty($seatPassenger['pickup_location']) ? trim($seatPassenger['pickup_location']) : ($validated['pickup_location'] ?? null);
+                    }
+                    if ($idx === 0) {
+                        $pName = !empty($seatPassenger['name']) ? trim($seatPassenger['name']) : $validated['passenger_name'];
+                        $pGender = !empty($seatPassenger['gender']) ? $seatPassenger['gender'] : $validated['passenger_gender'];
+                        $pIdNum = !empty($seatPassenger['id_number']) ? trim($seatPassenger['id_number']) : ($validated['passenger_id_number'] ?? null);
+                        $pNat = !empty($seatPassenger['nationality']) ? trim($seatPassenger['nationality']) : ($validated['passenger_nationality'] ?? null);
+                    } else {
+                        $pName = !empty($seatPassenger['name']) ? trim($seatPassenger['name']) : ($validated['passenger_name'] . ' (' . __('Seat') . ' #' . $sNum . ')');
+                        $pGender = !empty($seatPassenger['gender']) ? $seatPassenger['gender'] : $validated['passenger_gender'];
+                        $pIdNum = !empty($seatPassenger['id_number']) ? trim($seatPassenger['id_number']) : null;
+                        $pNat = !empty($seatPassenger['nationality']) ? trim($seatPassenger['nationality']) : ($validated['passenger_nationality'] ?? null);
+                    }
+
+                    $createdBookings[] = TravelBooking::create([
+                        'shop_id' => $shopId,
+                        'travel_trip_id' => $trip->id,
+                        'customer_id' => $customerId,
+                        'booking_reference' => $sharedBookingRef,
+                        'passenger_name' => $pName,
+                        'passenger_phone' => $validated['passenger_phone'],
+                        'passenger_id_number' => $pIdNum,
+                        'passenger_gender' => $pGender,
+                        'passenger_nationality' => $pNat,
+                        'pickup_location' => $pLoc,
+                        'dropoff_location' => $pDrop,
+                        'return_dropoff_location' => $pRetDrop,
+                        'journey_type' => $validated['journey_type'] ?? 'round_trip',
+                        'one_way_direction' => ($validated['journey_type'] ?? 'round_trip') === 'one_way' ? ($validated['one_way_direction'] ?? 'outbound') : null,
+                        'employee_id' => $validated['employee_id'] ?? null,
+                        'salesman_name' => $validated['salesman_name'] ?? null,
+                        'salesman_phone' => $validated['salesman_phone'] ?? null,
+                        'seat_number' => $sNum,
+                        'seat_class' => $trip->getSeatClass((int) $sNum),
+                        'package_type' => $validated['package_type'],
+                        'hotel_name' => $validated['package_type'] === 'with_hotel' ? (($validated['hotel_name'] ?? null) ?: $trip->hotel_name) : null,
+                        'hotel_address' => $validated['package_type'] === 'with_hotel' ? (($validated['hotel_address'] ?? null) ?: $trip->hotel_address) : null,
+                        'hotel_city' => $validated['package_type'] === 'with_hotel' ? $hCity : null,
+                        'room_type' => $validated['package_type'] === 'with_hotel' ? (($validated['room_type'] ?? null) ?: 'share_room') : null,
+                        'nights_count' => $validated['package_type'] === 'with_hotel' ? $totNights : null,
+                        'makkah_nights' => $validated['package_type'] === 'with_hotel' ? $mkNights : null,
+                        'madinah_nights' => $validated['package_type'] === 'with_hotel' ? $mdNights : null,
+                        'travel_fare' => $sFare,
+                        'hotel_expense' => $sHotel,
+                        'extra_charges' => $sExtra,
+                        'discount' => $sDisc,
+                        'tax_amount' => $sTax,
+                        'total_amount' => $sTotal,
+                        'paid_amount' => $sPaid,
+                        'balance_due' => $sBal,
+                        'payment_status' => $paymentStatus,
+                        'payment_method' => $validated['payment_method'],
+                        'booking_status' => 'confirmed',
+                        'invoice_id' => $invoiceId,
+                        'notes' => $validated['notes'] ?? null,
+                        'created_by' => auth()->id(),
                     ]);
                 }
 
-                // Item: Hotel Accommodation (if applicable)
-                if ($totalHotelExpense > 0) {
-                    $roomLabel = TravelBooking::roomTypes()[$validated['room_type'] ?? 'quad_sharing']['label'] ?? ucfirst(str_replace('_', ' ', $validated['room_type'] ?? 'quad_sharing'));
-                    InvoiceItem::create([
-                        'invoice_id' => $invoice->id,
-                        'description' => "Hotel Accommodation: " . ($validated['hotel_name'] ?: ($trip->hotel_name ?: 'Designated Hotel')) . " (" . $roomLabel . ")",
-                        'quantity' => 1,
-                        'unit_price' => $totalHotelExpense,
-                        'total' => $totalHotelExpense,
-                    ]);
-                }
-
-                if ($totalExtraCharges > 0) {
-                    InvoiceItem::create([
-                        'invoice_id' => $invoice->id,
-                        'description' => "Extra Charges & Service Fees",
-                        'quantity' => 1,
-                        'unit_price' => $totalExtraCharges,
-                        'total' => $totalExtraCharges,
-                    ]);
-                }
-
-                $invoiceId = $invoice->id;
-            }
-
-            // Create individual confirmed TravelBooking records for each seat
-            // Distribute financial totals cleanly across seats so sums equal totals exactly
-            $createdBookings = [];
-            $accumFare = 0; $accumHotel = 0; $accumExtra = 0; $accumDisc = 0; $accumTax = 0; $accumTotal = 0; $accumPaid = 0; $accumBal = 0;
-
-            $mkNights = isset($validated['makkah_nights']) ? (int)$validated['makkah_nights'] : 0;
-            $mdNights = isset($validated['madinah_nights']) ? (int)$validated['madinah_nights'] : 0;
-            $totNights = isset($validated['nights_count']) ? (int)$validated['nights_count'] : 0;
-            if ($mkNights > 0 || $mdNights > 0) {
-                $totNights = max($totNights, ($mkNights + $mdNights));
-            }
-            $hCity = $validated['hotel_city'] ?? null;
-            if ($mkNights > 0 && $mdNights > 0) {
-                $hCity = 'Makkah & Madinah';
-            } elseif ($mdNights > 0 && $mkNights === 0) {
-                $hCity = 'Madinah';
-            } elseif ($mkNights > 0 && $mdNights === 0) {
-                $hCity = 'Makkah';
-            } else {
-                $hCity = $hCity ?: 'Makkah';
-            }
-
-            foreach ($seatNumbers as $idx => $sNum) {
-                $isLast = ($idx === $seatsCount - 1);
-
-                $sFare = $isLast ? ($totalTravelFare - $accumFare) : round($totalTravelFare / $seatsCount, 2);
-                $sHotel = $isLast ? ($totalHotelExpense - $accumHotel) : round($totalHotelExpense / $seatsCount, 2);
-                $sExtra = $isLast ? ($totalExtraCharges - $accumExtra) : round($totalExtraCharges / $seatsCount, 2);
-                $sDisc = $isLast ? ($totalDiscount - $accumDisc) : round($totalDiscount / $seatsCount, 2);
-                $sTax = $isLast ? ($totalTaxAmount - $accumTax) : round($totalTaxAmount / $seatsCount, 2);
-                $sTotal = $isLast ? ($totalAmount - $accumTotal) : round($totalAmount / $seatsCount, 2);
-                $sPaid = $isLast ? ($paidAmount - $accumPaid) : round($paidAmount / $seatsCount, 2);
-                $sBal = $isLast ? ($balanceDue - $accumBal) : round($balanceDue / $seatsCount, 2);
-
-                $accumFare += $sFare;
-                $accumHotel += $sHotel;
-                $accumExtra += $sExtra;
-                $accumDisc += $sDisc;
-                $accumTax += $sTax;
-                $accumTotal += $sTotal;
-                $accumPaid += $sPaid;
-                $accumBal += $sBal;
-
-                // Seat specific passenger details
-                $seatPassenger = $passengersInput[$sNum] ?? [];
-                $pDrop = !empty($seatPassenger['dropoff_location']) ? trim($seatPassenger['dropoff_location']) : ($validated['dropoff_location'] ?? null);
-                $pRetDrop = !empty($seatPassenger['return_dropoff_location']) ? trim($seatPassenger['return_dropoff_location']) : ($validated['return_dropoff_location'] ?? null);
-                if (!$isAdmin) {
-                    $pLoc = $validated['pickup_location'];
-                } else {
-                    $pLoc = !empty($seatPassenger['pickup_location']) ? trim($seatPassenger['pickup_location']) : ($validated['pickup_location'] ?? null);
-                }
-                if ($idx === 0) {
-                    $pName = !empty($seatPassenger['name']) ? trim($seatPassenger['name']) : $validated['passenger_name'];
-                    $pGender = !empty($seatPassenger['gender']) ? $seatPassenger['gender'] : $validated['passenger_gender'];
-                    $pIdNum = !empty($seatPassenger['id_number']) ? trim($seatPassenger['id_number']) : ($validated['passenger_id_number'] ?? null);
-                    $pNat = !empty($seatPassenger['nationality']) ? trim($seatPassenger['nationality']) : ($validated['passenger_nationality'] ?? null);
-                } else {
-                    $pName = !empty($seatPassenger['name']) ? trim($seatPassenger['name']) : ($validated['passenger_name'] . ' (' . __('Seat') . ' #' . $sNum . ')');
-                    $pGender = !empty($seatPassenger['gender']) ? $seatPassenger['gender'] : $validated['passenger_gender'];
-                    $pIdNum = !empty($seatPassenger['id_number']) ? trim($seatPassenger['id_number']) : null;
-                    $pNat = !empty($seatPassenger['nationality']) ? trim($seatPassenger['nationality']) : ($validated['passenger_nationality'] ?? null);
-                }
-
-                $createdBookings[] = TravelBooking::create([
-                    'shop_id' => $shopId,
-                    'travel_trip_id' => $trip->id,
-                    'customer_id' => $customerId,
-                    'booking_reference' => $sharedBookingRef,
-                    'passenger_name' => $pName,
-                    'passenger_phone' => $validated['passenger_phone'],
-                    'passenger_id_number' => $pIdNum,
-                    'passenger_gender' => $pGender,
-                    'passenger_nationality' => $pNat,
-                    'pickup_location' => $pLoc,
-                    'dropoff_location' => $pDrop,
-                    'return_dropoff_location' => $pRetDrop,
-                    'journey_type' => $validated['journey_type'] ?? 'round_trip',
-                    'one_way_direction' => ($validated['journey_type'] ?? 'round_trip') === 'one_way' ? ($validated['one_way_direction'] ?? 'outbound') : null,
-                    'employee_id' => $validated['employee_id'] ?? null,
-                    'salesman_name' => $validated['salesman_name'] ?? null,
-                    'salesman_phone' => $validated['salesman_phone'] ?? null,
-                    'seat_number' => $sNum,
-                    'seat_class' => $trip->getSeatClass((int)$sNum),
-                    'package_type' => $validated['package_type'],
-                    'hotel_name' => $validated['package_type'] === 'with_hotel' ? (($validated['hotel_name'] ?? null) ?: $trip->hotel_name) : null,
-                    'hotel_address' => $validated['package_type'] === 'with_hotel' ? (($validated['hotel_address'] ?? null) ?: $trip->hotel_address) : null,
-                    'hotel_city' => $validated['package_type'] === 'with_hotel' ? $hCity : null,
-                    'room_type' => $validated['package_type'] === 'with_hotel' ? (($validated['room_type'] ?? null) ?: 'share_room') : null,
-                    'nights_count' => $validated['package_type'] === 'with_hotel' ? $totNights : null,
-                    'makkah_nights' => $validated['package_type'] === 'with_hotel' ? $mkNights : null,
-                    'madinah_nights' => $validated['package_type'] === 'with_hotel' ? $mdNights : null,
-                    'travel_fare' => $sFare,
-                    'hotel_expense' => $sHotel,
-                    'extra_charges' => $sExtra,
-                    'discount' => $sDisc,
-                    'tax_amount' => $sTax,
-                    'total_amount' => $sTotal,
-                    'paid_amount' => $sPaid,
-                    'balance_due' => $sBal,
-                    'payment_status' => $paymentStatus,
-                    'payment_method' => $validated['payment_method'],
-                    'booking_status' => 'confirmed',
-                    'invoice_id' => $invoiceId,
-                    'notes' => $validated['notes'] ?? null,
-                    'created_by' => auth()->id(),
-                ]);
-            }
-
-            return $createdBookings[0];
-        });
-    } catch (\Exception $e) {
-        return redirect()->back()
-            ->withInput()
-            ->with('error', $e->getMessage());
-    }
+                return $createdBookings[0];
+            });
+        } catch (\Exception $e) {
+            return redirect()->back()
+                ->withInput()
+                ->with('error', $e->getMessage());
+        }
 
         $seatsList = implode(', #', $seatNumbers);
         return redirect()->route('travel.bookings.voucher', $firstBooking->id)
@@ -599,7 +603,7 @@ class TravelBookingController extends Controller
             'margin_bottom' => 2,
             'default_font' => 'amiri',
             'autoScriptToLang' => true,
-            'autoLangToFont'   => true,
+            'autoLangToFont' => true,
         ]);
 
         if (app()->getLocale() === 'ar') {
@@ -632,7 +636,7 @@ class TravelBookingController extends Controller
 
         $trips = TravelTrip::forCurrentShop()
             ->activeUpcoming()
-            ->orderBy('id', 'desc')
+            ->orderByRaw("CASE WHEN departure_date IS NULL THEN 1 ELSE 0 END, departure_date ASC, id ASC")
             ->get();
 
         if ($booking->trip && !$trips->contains('id', $booking->trip->id)) {
@@ -758,9 +762,9 @@ class TravelBookingController extends Controller
         $validated['payment_status'] = $paymentStatus;
 
         if ($validated['package_type'] === 'with_hotel') {
-            $mkNights = isset($validated['makkah_nights']) ? (int)$validated['makkah_nights'] : ($booking->makkah_nights ?? 0);
-            $mdNights = isset($validated['madinah_nights']) ? (int)$validated['madinah_nights'] : ($booking->madinah_nights ?? 0);
-            $totNights = isset($validated['nights_count']) ? (int)$validated['nights_count'] : ($booking->nights_count ?? 0);
+            $mkNights = isset($validated['makkah_nights']) ? (int) $validated['makkah_nights'] : ($booking->makkah_nights ?? 0);
+            $mdNights = isset($validated['madinah_nights']) ? (int) $validated['madinah_nights'] : ($booking->madinah_nights ?? 0);
+            $totNights = isset($validated['nights_count']) ? (int) $validated['nights_count'] : ($booking->nights_count ?? 0);
             if ($mkNights > 0 || $mdNights > 0) {
                 $totNights = max($totNights, ($mkNights + $mdNights));
             }
