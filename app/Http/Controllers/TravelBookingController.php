@@ -99,7 +99,10 @@ class TravelBookingController extends Controller
         }
 
         $bookings = $query->paginate(15)->withQueryString();
-        $trips = TravelTrip::forCurrentShop()->latest('departure_date')->get();
+        $trips = TravelTrip::forCurrentShop()
+            ->orderByRaw("CASE WHEN departure_date >= NOW() AND status = 'upcoming' THEN 0 ELSE 1 END")
+            ->orderBy('id', 'desc')
+            ->get();
         $employees = $isAdmin ? \App\Models\Employee::orderBy('name')->get() : collect();
         $currentShop = current_shop();
         $branches = ($isAdmin && $currentShop && !$currentShop->parent_shop_id) ? $currentShop->branches : collect();
@@ -123,15 +126,30 @@ class TravelBookingController extends Controller
      */
     public function create(Request $request)
     {
-        $trips = TravelTrip::forCurrentShop()->whereIn('status', ['upcoming', 'ongoing'])->latest('departure_date')->get();
+        // Order trips with active upcoming trips first, newest created first
+        $trips = TravelTrip::forCurrentShop()
+            ->whereNotIn('status', ['cancelled'])
+            ->orderByRaw("CASE WHEN departure_date >= NOW() AND status = 'upcoming' THEN 0 ELSE 1 END")
+            ->orderBy('id', 'desc')
+            ->get();
 
         $selectedTrip = null;
         if ($request->filled('trip_id')) {
-            $selectedTrip = TravelTrip::forCurrentShop()->find($request->trip_id);
+            $candidate = TravelTrip::forCurrentShop()->find($request->trip_id);
+            if ($candidate && $candidate->isPastTrip()) {
+                session()->flash('error', __('Notice: Trip :code has already departed on :date. Booking new seats is locked. Please select an active upcoming trip. / تنبيه: الرحلة :code غادرت بتاريخ :date وتم إغلاق الحجز. يرجى اختيار رحلة قادمة.', [
+                    'code' => $candidate->trip_code,
+                    'date' => $candidate->departure_date ? $candidate->departure_date->format('d M Y') : ''
+                ]));
+                $selectedTrip = null;
+            } else {
+                $selectedTrip = $candidate;
+            }
         }
 
         if (!$selectedTrip && $trips->count() > 0) {
-            $selectedTrip = $trips->first();
+            // Default to the newest active upcoming trip
+            $selectedTrip = $trips->first(fn($t) => !$t->isPastTrip()) ?? $trips->first();
         }
 
         $selectedSeat = $request->filled('seat') ? (int) $request->seat : null;
@@ -225,17 +243,26 @@ class TravelBookingController extends Controller
             if (!empty($validated['employee_id'])) {
                 $assignedEmp = \App\Models\Employee::find($validated['employee_id']);
                 if ($assignedEmp) {
-                    $validated['salesman_name'] = $validated['salesman_name'] ?: $assignedEmp->name;
-                    $validated['salesman_phone'] = $validated['salesman_phone'] ?: $assignedEmp->phone;
+                    $validated['salesman_name'] = !empty($validated['salesman_name']) ? $validated['salesman_name'] : $assignedEmp->name;
+                    $validated['salesman_phone'] = !empty($validated['salesman_phone']) ? $validated['salesman_phone'] : $assignedEmp->phone;
                 }
             } else {
                 $validated['employee_id'] = null;
-                $validated['salesman_name'] = $validated['salesman_name'] ?: auth()->user()->name;
-                $validated['salesman_phone'] = $validated['salesman_phone'] ?: (auth()->user()?->phone ?? null);
+                $validated['salesman_name'] = !empty($validated['salesman_name']) ? $validated['salesman_name'] : auth()->user()->name;
+                $validated['salesman_phone'] = !empty($validated['salesman_phone']) ? $validated['salesman_phone'] : (auth()->user()?->phone ?? null);
             }
         }
 
         $trip = TravelTrip::forCurrentShop()->findOrFail($validated['travel_trip_id']);
+
+        if ($trip->isPastTrip()) {
+            return redirect()->back()
+                ->withInput()
+                ->with('error', __('Cannot book seats on trip :code because it has already departed or ended on :date. Booking is locked. / لا يمكن حجز مقاعد لأن الرحلة :code غادرت بتاريخ :date وتم إغلاق الحجز.', [
+                    'code' => $trip->trip_code,
+                    'date' => $trip->departure_date ? $trip->departure_date->format('d M Y') : '',
+                ]));
+        }
 
         // 1. Strict anti-collision check: prevent double booking of ANY selected seat on this trip
         $collisions = TravelBooking::where('travel_trip_id', $trip->id)
@@ -598,7 +625,19 @@ class TravelBookingController extends Controller
     public function edit($id)
     {
         $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop()->with('trip'))->findOrFail($id);
-        $trips = TravelTrip::forCurrentShop()->get();
+
+        if ($booking->trip && $booking->trip->isPastTrip()) {
+            return redirect()->route('travel.bookings.show', $booking->id)
+                ->with('error', __('Notice: Trip :code has already departed on :date. Modifying booking details is locked. / تنبيه: الرحلة :code غادرت بتاريخ :date وتعديل الحجز مقفل.', [
+                    'code' => $booking->trip->trip_code,
+                    'date' => $booking->trip->departure_date ? $booking->trip->departure_date->format('d M Y') : ''
+                ]));
+        }
+
+        $trips = TravelTrip::forCurrentShop()
+            ->orderByRaw("CASE WHEN departure_date >= NOW() AND status = 'upcoming' THEN 0 ELSE 1 END")
+            ->orderBy('id', 'desc')
+            ->get();
         $employees = \App\Models\Employee::orderBy('name')->get();
 
         $isAdmin = auth()->user()->isSuperAdmin() || auth()->user()->isAdmin();
@@ -611,7 +650,15 @@ class TravelBookingController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop())->findOrFail($id);
+        $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop()->with('trip'))->findOrFail($id);
+
+        if ($booking->trip && $booking->trip->isPastTrip()) {
+            return redirect()->route('travel.bookings.show', $booking->id)
+                ->with('error', __('Cannot update booking (:ref). The trip has already departed on :date and records are locked. / لا يمكن تعديل الحجز :ref لأن الرحلة غادرت بتاريخ :date والسجلات مقفلة.', [
+                    'ref' => $booking->booking_reference,
+                    'date' => $booking->trip->departure_date ? $booking->trip->departure_date->format('d M Y') : ''
+                ]));
+        }
 
         $validated = $request->validate([
             'seat_number' => 'required|integer|min:1|max:100',
@@ -657,13 +704,13 @@ class TravelBookingController extends Controller
             if (!empty($validated['employee_id'])) {
                 $assignedEmp = \App\Models\Employee::find($validated['employee_id']);
                 if ($assignedEmp) {
-                    $validated['salesman_name'] = $validated['salesman_name'] ?: $assignedEmp->name;
-                    $validated['salesman_phone'] = $validated['salesman_phone'] ?: $assignedEmp->phone;
+                    $validated['salesman_name'] = !empty($validated['salesman_name']) ? $validated['salesman_name'] : $assignedEmp->name;
+                    $validated['salesman_phone'] = !empty($validated['salesman_phone']) ? $validated['salesman_phone'] : $assignedEmp->phone;
                 }
             } else {
                 $validated['employee_id'] = null;
-                $validated['salesman_name'] = $validated['salesman_name'] ?: auth()->user()->name;
-                $validated['salesman_phone'] = $validated['salesman_phone'] ?: (auth()->user()?->phone ?? null);
+                $validated['salesman_name'] = !empty($validated['salesman_name']) ? $validated['salesman_name'] : auth()->user()->name;
+                $validated['salesman_phone'] = !empty($validated['salesman_phone']) ? $validated['salesman_phone'] : (auth()->user()?->phone ?? null);
             }
         }
 
@@ -764,7 +811,18 @@ class TravelBookingController extends Controller
      */
     public function cancel($id)
     {
-        $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop())->findOrFail($id);
+        $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop()->with('trip'))->findOrFail($id);
+
+        if ($booking->trip && $booking->trip->isPastTrip()) {
+            $msg = __('Cannot cancel booking (:ref). The trip has already departed and records are locked. / لا يمكن إلغاء الحجز :ref لأن الرحلة غادرت وسجلاتها مقفلة.', [
+                'ref' => $booking->booking_reference,
+            ]);
+            if (request()->ajax() || request()->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+            return redirect()->back()->with('error', $msg);
+        }
+
         $booking->update(['booking_status' => 'cancelled']);
 
         $msg = __('Booking :ref cancelled. Seat #:seat is now available for other passengers.', [
@@ -787,7 +845,13 @@ class TravelBookingController extends Controller
      */
     public function destroy($id)
     {
-        $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop())->findOrFail($id);
+        $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop()->with('trip'))->findOrFail($id);
+
+        if ($booking->trip && $booking->trip->isPastTrip()) {
+            return redirect()->back()->with('error', __('Cannot delete booking (:ref). The trip has already departed and records are archived. / لا يمكن حذف الحجز :ref لأن الرحلة قد غادرت وسجلاتها مؤرشفة.', [
+                'ref' => $booking->booking_reference,
+            ]));
+        }
         $booking->delete();
 
         return redirect()->route('travel.bookings.index')

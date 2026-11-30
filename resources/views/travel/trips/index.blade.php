@@ -219,7 +219,12 @@
                         @endif
                     </td>
                     <td class="text-nowrap">
-                        <span class="badge-soft {{ $statusBadge }}">{{ __(ucfirst(str_replace('_', ' ', $trip->status))) }}</span>
+                        @php
+                            $bMeta = $trip->effectiveStatusBadge();
+                        @endphp
+                        <span class="badge {{ $bMeta['class'] }} px-2 py-1" style="font-size: 0.75rem;">
+                            <i class="{{ $bMeta['icon'] }} me-1"></i> {{ $bMeta['label'] }}
+                        </span>
                     </td>
                     <td class="text-end pe-3">
                         <div class="dropdown">
@@ -247,7 +252,7 @@
                                         <i class="fas fa-file-pdf me-2 text-danger"></i> {{ __('Download Driver PDF') }}
                                     </a>
                                 </li>
-                                @if($availableSeats > 0)
+                                @if($availableSeats > 0 && !$trip->isPastTrip())
                                     <li>
                                         <a class="dropdown-item py-2" href="{{ route('travel.bookings.create', ['trip_id' => $trip->id]) }}">
                                             <i class="fas fa-ticket-alt me-2 text-success"></i> {{ __('Book Passenger Seat') }}
@@ -255,12 +260,20 @@
                                     </li>
                                 @endif
                                 @if(!$isEmployee)
-                                    <li>
-                                        <a class="dropdown-item py-2" href="{{ route('travel.trips.edit', $trip->id) }}">
-                                            <i class="fas fa-edit me-2 text-warning"></i> {{ __('Edit Trip') }}
-                                        </a>
-                                    </li>
-                                    @if($bookedCount == 0)
+                                    @if($trip->canBeEdited())
+                                        <li>
+                                            <a class="dropdown-item py-2" href="{{ route('travel.trips.edit', $trip->id) }}">
+                                                <i class="fas fa-edit me-2 text-warning"></i> {{ __('Edit Trip') }}
+                                            </a>
+                                        </li>
+                                    @else
+                                        <li>
+                                            <span class="dropdown-item py-2 text-muted disabled" style="cursor: not-allowed; opacity: 0.65;">
+                                                <i class="fas fa-lock me-2 text-secondary"></i> {{ __('Locked (Trip Departed)') }}
+                                            </span>
+                                        </li>
+                                    @endif
+                                    @if($bookedCount == 0 && !$trip->isPastTrip())
                                         <li><hr class="dropdown-divider my-1"></li>
                                         <li>
                                             <form action="{{ route('travel.trips.destroy', $trip->id) }}" method="POST" class="delete-form" onsubmit="return confirm('{{ __('Are you sure you want to delete this trip?') }}')">

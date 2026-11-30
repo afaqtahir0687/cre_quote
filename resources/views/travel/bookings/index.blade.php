@@ -219,7 +219,7 @@
                     <option value="">{{ __('All Scheduled Trips') }}</option>
                     @foreach($trips as $t)
                         <option value="{{ $t->id }}" {{ request('trip_id') == $t->id ? 'selected' : '' }}>
-                            {{ $t->departure_date ? '[' . $t->departure_date->format('d M') . '] ' : '' }}{{ $t->trip_code }} &bull; {{ $t->title }}
+                            {{ $t->isPastTrip() ? '[🔒 ' . __('Departed') . '] ' : '' }}{{ $t->departure_date ? '[' . $t->departure_date->format('d M') . '] ' : '' }}{{ $t->trip_code }} &bull; {{ $t->title }}
                         </option>
                     @endforeach
                 </select>
@@ -446,11 +446,22 @@
                                         <i class="fas fa-print me-2 text-primary"></i> {{ __('Print Ticket Voucher') }}
                                     </a>
                                 </li>
-                                <li>
-                                    <a class="dropdown-item" href="{{ route('travel.bookings.edit', $booking->id) }}">
-                                        <i class="fas fa-edit me-2 text-warning"></i> {{ __('Edit') }}
-                                    </a>
-                                </li>
+                                @php
+                                    $isBookingTripPast = $booking->trip && $booking->trip->isPastTrip();
+                                @endphp
+                                @if(!$isBookingTripPast)
+                                    <li>
+                                        <a class="dropdown-item" href="{{ route('travel.bookings.edit', $booking->id) }}">
+                                            <i class="fas fa-edit me-2 text-warning"></i> {{ __('Edit') }}
+                                        </a>
+                                    </li>
+                                @else
+                                    <li>
+                                        <span class="dropdown-item text-muted disabled" style="cursor: not-allowed; opacity: 0.65;">
+                                            <i class="fas fa-lock me-2 text-secondary"></i> {{ __('Locked (Trip Departed)') }}
+                                        </span>
+                                    </li>
+                                @endif
                                 @if($booking->invoice)
                                     <li>
                                         <a class="dropdown-item" href="{{ route('invoices.show', $booking->invoice_id) }}">
@@ -459,7 +470,7 @@
                                     </li>
                                 @endif
                                 <li><hr class="dropdown-divider"></li>
-                                @if($booking->booking_status === 'confirmed')
+                                @if($booking->booking_status === 'confirmed' && !$isBookingTripPast)
                                     <li>
                                         <form action="{{ route('travel.bookings.cancel', $booking->id) }}" method="POST" class="cancel-seat-form"
                                               data-seat="{{ $booking->seat_number }}"

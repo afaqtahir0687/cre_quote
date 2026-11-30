@@ -249,7 +249,9 @@
                             </label>
                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle extra-small fw-bold px-2 py-1" id="depDayBadge" style="display:none;"></span>
                         </div>
-                        <input type="datetime-local" name="departure_date" class="form-control @error('departure_date') is-invalid @enderror" value="{{ old('departure_date', $trip->departure_date ? $trip->departure_date->format('Y-m-d\TH:i') : '') }}" required id="depDateInput" onchange="autoCalculateReturnDate(); updateDateDayBadges();" oninput="updateDateDayBadges();">
+                        <input type="datetime-local" name="departure_date" class="form-control @error('departure_date') is-invalid @enderror" 
+                               min="{{ date('Y-m-d\TH:i') }}"
+                               value="{{ old('departure_date', $trip->departure_date ? $trip->departure_date->format('Y-m-d\TH:i') : '') }}" required id="depDateInput" onchange="autoCalculateReturnDate(); updateDateDayBadges();" oninput="updateDateDayBadges();">
                         @error('departure_date') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 

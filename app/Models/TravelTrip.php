@@ -252,7 +252,7 @@ Conditions:
         ];
         $dayAr = $daysAr[$dayEn] ?? '';
 
-        $dayDisplay = $bilingual && $dayAr ? "{$dayEn} ({$dayAr})" : $dayEn;
+        $dayDisplay = $bilingual && $dayAr ? "{$dayEn} ({$dayAr})" : (app()->getLocale() === 'ar' && $dayAr ? $dayAr : $dayEn);
         $dateStr = $carbon->format('d M Y');
         
         if ($withTime) {
@@ -285,6 +285,96 @@ Conditions:
     public function isSoldOut(): bool
     {
         return $this->availableSeatsCount() <= 0;
+    }
+
+    /**
+     * Check if the trip has departed or completed (past trip).
+     */
+    public function isPastTrip(): bool
+    {
+        if (in_array($this->status, ['completed', 'cancelled'], true)) {
+            return true;
+        }
+        if ($this->departure_date && $this->departure_date->isPast()) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Determine if trip can be modified/edited.
+     */
+    public function canBeEdited(): bool
+    {
+        return !$this->isPastTrip();
+    }
+
+    /**
+     * Effective status accounting for departed date.
+     */
+    public function effectiveStatus(): string
+    {
+        if ($this->status === 'cancelled') {
+            return 'cancelled';
+        }
+        if ($this->status === 'completed') {
+            return 'completed';
+        }
+        if ($this->departure_date && $this->departure_date->isPast()) {
+            return 'departed';
+        }
+        return $this->status ?: 'upcoming';
+    }
+
+    /**
+     * Effective status badge metadata for UI.
+     */
+    public function effectiveStatusBadge(): array
+    {
+        $status = $this->effectiveStatus();
+        switch ($status) {
+            case 'cancelled':
+                return [
+                    'key' => 'cancelled',
+                    'label' => __('Cancelled / ملغية'),
+                    'class' => 'bg-danger text-white',
+                    'badge_soft' => 'badge-soft-danger',
+                    'icon' => 'fas fa-ban',
+                ];
+            case 'completed':
+                return [
+                    'key' => 'completed',
+                    'label' => __('Completed / منتهية'),
+                    'class' => 'bg-secondary text-white',
+                    'badge_soft' => 'badge-soft-secondary',
+                    'icon' => 'fas fa-flag-checkered',
+                ];
+            case 'departed':
+                return [
+                    'key' => 'departed',
+                    'label' => __('Departed / غادرت الرحلة'),
+                    'class' => 'bg-secondary text-white',
+                    'badge_soft' => 'badge-soft-secondary',
+                    'icon' => 'fas fa-history',
+                ];
+            case 'ongoing':
+                return [
+                    'key' => 'ongoing',
+                    'label' => __('Ongoing / في الطريق'),
+                    'class' => 'bg-warning text-dark',
+                    'badge_soft' => 'badge-soft-warning',
+                    'icon' => 'fas fa-route',
+                ];
+            case 'upcoming':
+            default:
+                return [
+                    'key' => 'upcoming',
+                    'label' => __('Upcoming / قادمة'),
+                    'class' => 'bg-success text-white',
+                    'badge_soft' => 'badge-soft-info',
+                    'icon' => 'fas fa-clock',
+                ];
+        }
     }
 
     /**

@@ -89,21 +89,29 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 
     <style>
+        @page {
+            size: 210mm 99mm;
+            margin: 1.5mm 3mm 1.5mm 3mm;
+        }
         body {
             font-family: {{ $isAr ? "'Cairo', 'Amiri', sans-serif" : "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }};
             background: #E2E8F0;
-            color: #0F172A;
-            margin: 0;
+            color: #0f172a;
+            direction: {{ $dir }};
+            text-align: {{ $isAr ? 'right' : 'left' }};
+            line-height: 1.1;
             padding: 16px 8px;
+            margin: 0;
+            font-size: 8pt;
             -webkit-font-smoothing: antialiased;
         }
 
         /* Screen Print Toolbar */
         .print-toolbar {
-            max-width: 600px;
+            max-width: 760px;
             margin: 0 auto 12px auto;
             background: #FFFFFF;
-            padding: 10px 14px;
+            padding: 8px 14px;
             border-radius: 8px;
             border: 1px solid #CBD5E1;
             box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
@@ -120,216 +128,201 @@
             gap: 4px;
         }
 
-        /* A5 Ticket Card */
+        /* Outer Box: 1/3 A4 Border */
         .ticket-box {
-            max-width: 600px;
+            max-width: 760px;
             margin: 0 auto;
-            border: 1.5px solid #008cc0;
-            padding: 8px 10px;
+            border: 1.2px solid #008cc0;
+            padding: 1.5px 3px;
             background-color: #ffffff;
-            border-radius: 4px;
+            box-sizing: border-box;
             box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-            font-size: 9pt;
-            line-height: 1.25;
+            border-radius: 4px;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
         }
-
         td, th {
-            vertical-align: top;
-            padding: 2px 4px;
+            vertical-align: middle;
+            padding: 1px 2.5px;
         }
 
         /* Header */
         .header-table td {
             vertical-align: middle;
         }
-
         .agency-title {
-            font-size: 13pt;
+            font-size: 10.5pt;
             font-weight: bold;
             color: #0f172a;
             margin: 0;
             line-height: 1.1;
         }
-
         .agency-meta {
-            font-size: 7.5pt;
-            color: #475569;
-            line-height: 1.25;
+            font-size: 7pt;
+            color: #334155;
+            line-height: 1.2;
         }
-
+        .pnr-box {
+            text-align: {{ $isAr ? 'left' : 'right' }};
+        }
         .pnr-badge {
             display: inline-block;
             background-color: #008cc0;
             color: #ffffff;
             font-weight: bold;
-            font-size: 10pt;
-            padding: 3px 8px;
-            border-radius: 4px;
+            font-size: 9pt;
+            padding: 1px 6px;
+            border-radius: 3px;
             letter-spacing: 0.5px;
+            font-family: monospace;
         }
 
         /* Route Banner */
         .route-table {
-            margin-top: 5px;
+            margin-top: 1.5px;
             background-color: #f0f9ff;
-            border: 1px solid #bae6fd;
-            border-radius: 4px;
+            border: 1px solid #7dd3fc;
+            border-radius: 2px;
         }
-
         .route-table td {
-            padding: 4px 6px;
+            padding: 1.5px 3px;
         }
-
         .city-label {
-            font-size: 7pt;
+            font-size: 6.8pt;
             color: #0369a1;
             font-weight: bold;
             text-transform: uppercase;
         }
-
         .city-title {
-            font-size: 11pt;
+            font-size: 10.5pt;
             font-weight: bold;
             color: #0c4a6e;
+            line-height: 1.1;
         }
 
-        .trip-meta {
-            font-size: 7.5pt;
-            color: #334155;
-        }
-
-        /* Passenger & Seat Box */
+        /* Passenger & Accommodation Box */
         .info-grid-table {
-            margin-top: 5px;
-            border: 1px solid #e2e8f0;
-            background-color: #fafafa;
+            margin-top: 1.5px;
+            border: 1px solid #cbd5e1;
+            background-color: #ffffff;
         }
-
         .info-grid-table td {
-            padding: 4px 6px;
+            padding: 1.5px 3px;
             border: 1px solid #e2e8f0;
-            font-size: 8pt;
         }
-
         .field-lbl {
-            font-size: 7pt;
+            font-size: 6.8pt;
             color: #64748b;
             font-weight: bold;
             text-transform: uppercase;
         }
-
         .field-val {
-            font-size: 8.5pt;
+            font-size: 9pt;
             font-weight: bold;
             color: #0f172a;
         }
-
-        .seat-numbers-text {
-            font-size: 13pt;
+        .seat-badge {
+            display: inline-block;
+            background-color: #008cc0;
+            color: #ffffff;
+            font-size: 10pt;
             font-weight: bold;
-            color: #008cc0;
-            line-height: 1;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+            letter-spacing: 0.5px;
         }
 
-        /* Financial Statement */
-        .fare-table {
-            margin-top: 5px;
+        /* Financial Summary Box */
+        .fare-box-table {
+            margin-top: 1.5px;
+            border: 1.2px solid #008cc0;
+            background-color: #f8fafc;
+        }
+        .fare-box-table td {
+            padding: 1.5px 3px;
+            text-align: center;
             border: 1px solid #cbd5e1;
         }
-
-        .fare-table th {
-            background-color: #f1f5f9;
-            color: #334155;
-            font-size: 7.5pt;
-            font-weight: bold;
-            border: 1px solid #cbd5e1;
-            padding: 3px 5px;
+        .fare-box-label {
+            font-size: 6.8pt;
             text-transform: uppercase;
+            font-weight: bold;
+            color: #475569;
+        }
+        .fare-box-val {
+            font-size: 10pt;
+            font-weight: bold;
+            font-family: monospace;
+            margin-top: 0.5px;
         }
 
-        .fare-table td {
-            border: 1px solid #e2e8f0;
-            padding: 3px 5px;
+        /* Status Badges */
+        .badge-paid {
+            display: inline-block;
+            background-color: #dcfce7;
+            color: #15803d;
+            border: 1px solid #86efac;
             font-size: 8pt;
-        }
-
-        .fare-total-row td {
-            background-color: #f8fafc;
             font-weight: bold;
-            font-size: 8.5pt;
+            padding: 1px 5px;
+            border-radius: 3px;
         }
-
-        /* Guidelines */
-        .rules-box {
-            margin-top: 4px;
-            background-color: #fffbeb;
-            border: 1px solid #fef3c7;
-            padding: 3px 6px;
-            font-size: 7pt;
-            color: #92400e;
-            line-height: 1.25;
-        }
-
-        /* Special Requests / Notes */
-        .notes-box {
-            margin-top: 3px;
-            background-color: #eff6ff;
-            border: 1px solid #bfdbfe;
-            padding: 3px 6px;
-            font-size: 7pt;
-            color: #1e40af;
-            line-height: 1.25;
-            border-radius: 2px;
-        }
-
-        /* Conductor Tear Stub */
-        .cut-line {
-            border-top: 1.5px dashed #94a3b8;
-            margin: 6px 0 5px 0;
-            text-align: center;
-            font-size: 7pt;
-            color: #64748b;
-            letter-spacing: 1px;
-        }
-
-        .stub-box {
-            background-color: #f8fafc;
-            border: 1px solid #cbd5e1;
-            padding: 4px 6px;
-        }
-
-        .stub-table td {
-            padding: 2px 4px;
-            font-size: 7.5pt;
-        }
-
-        .stub-seat-box {
-            background-color: #0f172a;
-            color: #fcd34d;
-            font-size: 11pt;
+        .badge-partial {
+            display: inline-block;
+            background-color: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fcd34d;
+            font-size: 8pt;
             font-weight: bold;
-            text-align: center;
-            padding: 3px 6px;
+            padding: 1px 5px;
+            border-radius: 3px;
+        }
+        .badge-unpaid {
+            display: inline-block;
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            font-size: 8pt;
+            font-weight: bold;
+            padding: 1px 5px;
             border-radius: 3px;
         }
 
+        /* Separate Bar 1: Travel Guidelines Table */
+        .guideline-table {
+            margin-top: 1.5px;
+            background-color: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-left: 2.5px solid #0284c7;
+            border-radius: 2px;
+        }
+
+        /* Separate Bar 2: Terms & Conditions Table */
+        .terms-table {
+            margin-top: 1px;
+            background-color: #fffbeb;
+            border: 1px solid #fde68a;
+            border-left: 2.5px solid #d97706;
+            border-radius: 2px;
+        }
+
+        /* Footer */
         .footer-note {
             text-align: center;
             font-size: 6.5pt;
             color: #94a3b8;
-            margin-top: 3px;
+            margin-top: 0.5px;
         }
 
-        /* Print Media Styles: Guaranteed 1-page A5 print */
+        /* Print Media Styles: Guaranteed 1/3 A4 print */
         @media print {
             @page {
-                size: A5 portrait;
-                margin: 4mm 5mm;
+                size: 210mm 99mm;
+                margin: 1.5mm 3mm 1.5mm 3mm;
             }
 
             body {
@@ -347,23 +340,14 @@
                 max-width: 100% !important;
                 width: 100% !important;
                 box-shadow: none !important;
-                border: 1.5px solid #008cc0 !important;
-                padding: 6px 8px !important;
+                border: 1.2px solid #008cc0 !important;
+                padding: 1.5px 3px !important;
                 margin: 0 !important;
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
             }
 
-            .pnr-badge,
-            .route-table,
-            .info-grid-table,
-            .fare-table th,
-            .fare-total-row td,
-            .rules-box,
-            .notes-box,
-            .trip-overview-box,
-            .stub-box,
-            .stub-seat-box {
+            .fare-box-table, .route-table, .guideline-table, .terms-table, .seat-badge, .pnr-badge, .badge-paid, .badge-partial, .badge-unpaid {
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
@@ -372,11 +356,11 @@
 </head>
 <body>
 
-    <!-- 1. Screen Toolbar (Hidden on Print) -->
-    <div class="print-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <!-- 1. Screen Print Toolbar (Hidden on print) -->
+    <div class="print-toolbar d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div class="d-flex align-items-center gap-2">
-            <a href="{{ route('travel.bookings.show', $booking->id) }}" class="btn btn-outline-secondary btn-sm shadow-sm">
-                <i class="fas fa-arrow-{{ $isAr ? 'right' : 'left' }} me-1"></i> {{ __('Back') }}
+            <a href="{{ route('travel.bookings.show', $booking->id) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left me-1"></i> {{ __('Back to Booking') }}
             </a>
             <a href="{{ route('travel.bookings.index') }}" class="btn btn-light btn-sm border shadow-sm">
                 <i class="fas fa-list me-1"></i> {{ __('Roster') }}
@@ -396,14 +380,14 @@
         </div>
 
         <div class="d-flex align-items-center gap-2">
-            <!-- Download A5 PDF via mPDF -->
+            <!-- Download 1/3 A4 PDF via mPDF -->
             <a href="{{ route('travel.bookings.pdf', ['booking' => $booking->id, 'lang' => app()->getLocale()]) }}" 
                class="btn btn-danger btn-sm px-3 shadow-sm fw-bold">
-                <i class="fas fa-file-pdf me-1"></i> {{ __('Download A5 PDF') }}
+                <i class="fas fa-file-pdf me-1"></i> {{ __('Download PDF') }}
             </a>
-            <!-- Browser Print A5 -->
+            <!-- Browser Print -->
             <button onclick="window.print()" class="btn btn-primary btn-sm px-3 shadow-sm fw-bold" style="background: #00aeef; border-color: #00aeef;">
-                <i class="fas fa-print me-1"></i> {{ __('Print Ticket (A5)') }}
+                <i class="fas fa-print me-1"></i> {{ __('Print Ticket') }}
             </button>
             <button onclick="window.close()" class="btn btn-outline-dark btn-sm">
                 <i class="fas fa-times"></i>
@@ -411,24 +395,23 @@
         </div>
     </div>
 
-    <!-- 2. Main A5 Boarding Ticket Box -->
+    <!-- 2. Main 1/3 A4 Boarding Ticket Box (Identical to PDF) -->
     <div class="ticket-box">
-
         <!-- Top Header: Logo + Agency Details + PNR -->
         <table class="header-table">
             <tr>
-                <td style="width: 50%; vertical-align: middle;">
+                <td style="width: 58%; vertical-align: middle;">
                     <table style="width: 100%;">
                         <tr>
                             @if($logoSrc)
-                                <td style="width: 85px; vertical-align: middle; padding: 0; text-align: center;">
-                                    <img src="{{ $logoSrc }}" style="max-height: 60px; max-width: 80px; object-fit: contain;" alt="Logo" />
+                                <td style="width: 55px; vertical-align: middle; padding: 0; text-align: center;">
+                                    <img src="{{ $logoSrc }}" style="max-height: 38px; max-width: 52px; object-fit: contain;" alt="Logo" />
                                 </td>
                             @endif
-                            <td style="vertical-align: middle; padding-{{ $isAr ? 'right' : 'left' }}: 8px;">
+                            <td style="vertical-align: middle; padding-{{ $isAr ? 'right' : 'left' }}: 5px;">
                                 <div class="agency-title">{{ $brandName }}</div>
                                 @if($companyTagline)
-                                    <div style="font-size: 6.8pt; color: #0284c7; font-style: italic; margin-top: -1px; margin-bottom: 2px; font-weight: 500;">{{ tdb($companyTagline) }}</div>
+                                    <div style="font-size: 7.5pt; color: #0284c7; font-style: italic; margin-top: -1px; margin-bottom: 1px;">{{ tdb($companyTagline) }}</div>
                                 @endif
                                 <div class="agency-meta">
                                     {{ tdb($companyAddress) }}@if($companyCity) - {{ tdb($companyCity) }}@endif
@@ -444,43 +427,50 @@
                         </tr>
                     </table>
                 </td>
-                <td style="width: 50%; vertical-align: middle; text-align: {{ $isAr ? 'left' : 'right' }};">
-                    <div style="font-size: 6.8pt; font-weight: bold; color: #008cc0; text-transform: uppercase; white-space: nowrap;">
+                <td style="width: 42%; vertical-align: middle; text-align: {{ $isAr ? 'left' : 'right' }};">
+                    <div style="font-size: 7.5pt; font-weight: bold; color: #008cc0; text-transform: uppercase; white-space: nowrap;">
                         {{ __('PASSENGER TICKET & BOARDING PASS') }}
                     </div>
-                    <div style="font-size: 6.5pt; color: #64748b; margin-top: 1px;">
+                    <div style="font-size: 7.2pt; color: #64748b; margin-top: 1px;">
                         {{ __('Booking Reference / رقم الحجز') }}
                     </div>
                     <div class="pnr-badge" dir="ltr">
                         {{ $booking->booking_reference }}
                     </div>
-                    <div style="font-size: 6.5pt; color: #64748b; margin-top: 2px;">
-                        {{ __('Date') }}: <span dir="ltr">{{ $booking->created_at->format('d M Y, h:i A') }}</span>
+                    <div style="font-size: 7.5pt; color: #64748b; margin-top: 1px;">
+                        {{ __('Date') }}: <span dir="ltr">{{ $booking->created_at->format('D, d M Y, h:i A') }}</span>
                         &bull; <strong>{{ __('Agent') }}:</strong> {{ tdb($booking->effective_salesman) }}@if($booking->effective_salesman_phone) (<span dir="ltr">{{ $booking->effective_salesman_phone }}</span>)@endif
                     </div>
                 </td>
             </tr>
         </table>
 
-        <!-- Journey Banner: Origin -> Destination + Bus Fleet -->
+        <!-- Journey Banner: Origin -> Destination -->
         <table class="route-table">
             <tr>
                 <td style="width: 42%;">
                     <div class="city-label">{{ __('Origin / نقطة الانطلاق') }}</div>
                     <div class="city-title">{{ $trip ? tdb($trip->departure_city) : __('Departure City') }}</div>
-                    <div class="trip-meta" style="font-size: 6.5pt; white-space: nowrap;">
-                        <strong>{{ __('Boarding') }}:</strong> {{ $booking->effective_pickup_location }}
-                    </div>
+                    @if($trip && $trip->departure_date)
+                        <div style="font-size: 7.5pt; color: #0284c7; font-weight: bold; white-space: nowrap; margin-top: 1px;">
+                            <strong>{{ __('Dep:') }}</strong> {{ \App\Models\TravelTrip::formatWithDay($trip->departure_date, true, true) }}
+                        </div>
+                    @endif
+                    @if($booking->effective_pickup_location)
+                        <div style="font-size: 7.5pt; color: #475569; white-space: nowrap; margin-top: 0.5px;">
+                            <strong>{{ __('Boarding') }}:</strong> {{ $booking->effective_pickup_location }}
+                        </div>
+                    @endif
                 </td>
                 <td style="width: 16%; text-align: center; vertical-align: middle;">
                     @if($booking->isOneWay())
-                        <div style="font-size: 10pt; font-weight: bold; color: #0284c7;">{!! $isAr ? '&larr;' : '&rarr;' !!}</div>
-                        <div style="font-size: 5.8pt; font-weight: bold; color: #0369a1; background: #e0f2fe; padding: 1px 4px; border-radius: 3px; white-space: nowrap;">
+                        <div style="font-size: 11pt; font-weight: bold; color: #0284c7;">{!! $isAr ? '&larr;' : '&rarr;' !!}</div>
+                        <div style="font-size: 7.2pt; font-weight: bold; color: #0369a1; background-color: #e0f2fe; padding: 1.5px 5px; border-radius: 3px; white-space: nowrap;">
                             {{ __('ONE WAY / ذهاب') }}
                         </div>
                     @else
-                        <div style="font-size: 10pt; font-weight: bold; color: #059669;">&#8644;</div>
-                        <div style="font-size: 5.8pt; font-weight: bold; color: #047857; background: #d1fae5; padding: 1px 4px; border-radius: 3px; white-space: nowrap;">
+                        <div style="font-size: 11pt; font-weight: bold; color: #059669;">&#8644;</div>
+                        <div style="font-size: 7.2pt; font-weight: bold; color: #047857; background-color: #d1fae5; padding: 1.5px 5px; border-radius: 3px; white-space: nowrap;">
                             {{ __('ROUND / عودة') }} ({{ $trip ? $trip->duration_days : 10 }}D)
                         </div>
                     @endif
@@ -488,128 +478,82 @@
                 <td style="width: 42%; text-align: {{ $isAr ? 'left' : 'right' }};">
                     <div class="city-label">{{ __('Destination / الوجهة') }}</div>
                     <div class="city-title">{{ $trip ? tdb($trip->destination_city) : __('Destination') }}</div>
-                    <div class="trip-meta" style="font-size: 6.5pt; white-space: nowrap;">
-                        @if($booking->dropoff_location)
-                            <strong style="color: #b91c1c;">{{ __('Drop-off') }}:</strong> {{ $booking->dropoff_location }}
-                        @else
-                            <strong>{{ __('Coach Fleet') }}:</strong> {{ $trip ? tdb($trip->bus_name) : __('Luxury Coach') }}
-                        @endif
-                        @if($booking->isRoundTrip() && $booking->return_dropoff_location)
-                            <br><strong style="color: #b45309;">{{ __('Return Drop') }}:</strong> {{ $booking->return_dropoff_location }}
-                        @endif
-                    </div>
+                    @if($trip && $trip->return_date && !$booking->isOneWay())
+                        <div style="font-size: 7.5pt; color: #047857; font-weight: bold; white-space: nowrap; margin-top: 1px;">
+                            <strong>{{ __('Ret:') }}</strong> {{ \App\Models\TravelTrip::formatWithDay($trip->return_date, false, true) }}
+                        </div>
+                    @endif
+                    @if($booking->dropoff_location)
+                        <div style="font-size: 7.5pt; color: #b91c1c; white-space: nowrap; margin-top: 0.5px;">
+                            <strong>{{ __('Drop-off') }}:</strong> {{ $booking->dropoff_location }}
+                        </div>
+                    @elseif($trip && $trip->bus_name)
+                        <div style="font-size: 7.5pt; color: #475569; white-space: nowrap; margin-top: 0.5px;">
+                            <strong>{{ __('Coach') }}:</strong> {{ tdb($trip->bus_name) }}
+                        </div>
+                    @endif
                 </td>
             </tr>
         </table>
 
-        <!-- Passenger Grid -->
+        <!-- Passenger & Seat Grid -->
         <table class="info-grid-table">
             <tr>
-                <td style="width: 55%;">
+                <td style="width: 42%;">
                     <div class="field-lbl">{{ $seatsCount > 1 ? __('Lead Booker / المسافر الرئيسي') : __('Passenger Name / اسم الراكب') }}</div>
-                    <div class="field-val" style="white-space: nowrap; font-size: 8pt;">{{ tdb($booking->passenger_name) }}</div>
-                    <div style="font-size: 7pt; color: #64748b; white-space: nowrap;">
-                        {{ __('Phone') }}: <span dir="ltr">{{ $booking->passenger_phone }}</span> &bull; {{ $booking->passenger_gender === 'female' ? __('Female') : __('Male') }}
+                    <div class="field-val" style="white-space: nowrap;">{{ tdb($booking->passenger_name) }}</div>
+                    <div style="font-size: 8pt; color: #475569; white-space: nowrap; margin-top: 1px;">
+                        <strong>{{ __('Phone') }}:</strong> <span dir="ltr">{{ $booking->passenger_phone }}</span> &bull; {{ $booking->passenger_gender === 'female' ? __('Female') : __('Male') }}
                     </div>
                 </td>
-                <td style="width: 45%;">
+                <td style="width: 32%;">
                     <div class="field-lbl">{{ __('ID / Iqama / Passport') }}</div>
-                    <div class="field-val" style="font-family: monospace; font-size: 8pt;">{{ $booking->passenger_id_number ?: '—' }}</div>
-                    <div style="font-size: 7pt; color: #64748b;">
-                        {{ __('Trip Code') }}: <span dir="ltr">{{ $trip ? $trip->trip_code : '—' }}</span>
-                        @if($seatsCount == 1)
-                            &bull; <strong style="color: #008cc0;">{{ __('Seat') }}: <span dir="ltr">#{{ $booking->seat_number }} ({{ strtoupper($booking->seat_class ?: 'ECO') }})</span></strong>
+                    <div class="field-val" style="font-family: monospace; font-size: 9.5pt;">{{ $booking->passenger_id_number ?: '—' }}</div>
+                    <div style="font-size: 7.5pt; color: #64748b; margin-top: 1px;">
+                        <strong>{{ __('Trip Code') }}:</strong> <span dir="ltr">{{ $trip ? $trip->trip_code : '—' }}</span>
+                        @if($trip && $trip->departure_date)
+                            &bull; <strong style="color: #0369a1;">{{ $trip->departure_date->format('l') }}</strong>
                         @endif
+                    </div>
+                </td>
+                <td style="width: 26%; text-align: center; background-color: #f0f9ff; vertical-align: middle;">
+                    <div class="field-lbl" style="color: #0369a1;">{{ __('Allocated Seat(s) / المقعد') }}</div>
+                    <div class="seat-badge" dir="ltr" style="margin-top: 2px;">
+                        {{ $seatNumbersText }}
                     </div>
                 </td>
             </tr>
+
+            <!-- Group Passengers inline if multiple seats -->
             @if($seatsCount > 1)
                 <tr>
-                    <td colspan="2" style="padding: 0; border-top: 1px solid #bae6fd;">
-                        @if($seatsCount <= 4)
-                            <table style="width: 100%; border-collapse: collapse;">
-                                <tr style="background-color: #f0f9ff;">
-                                    <th style="width: 12%; font-size: 6.5pt; color: #0369a1; text-align: center; padding: 2px 4px; border: 1px solid #e0f2fe;">{{ __('Seat #') }}</th>
-                                    <th style="width: 46%; font-size: 6.5pt; color: #0369a1; text-align: {{ $isAr ? 'right' : 'left' }}; padding: 2px 4px; border: 1px solid #e0f2fe;">{{ __('Passenger Name / اسم الراكب') }}</th>
-                                    <th style="width: 16%; font-size: 6.5pt; color: #0369a1; text-align: center; padding: 2px 4px; border: 1px solid #e0f2fe;">{{ __('Gender') }}</th>
-                                    <th style="width: 26%; font-size: 6.5pt; color: #0369a1; text-align: {{ $isAr ? 'left' : 'right' }}; padding: 2px 4px; border: 1px solid #e0f2fe;">{{ __('ID / Iqama') }}</th>
-                                </tr>
-                                @foreach($groupBookings as $gb)
-                                    <tr>
-                                        <td style="text-align: center; font-weight: bold; color: #008cc0; font-size: 6.8pt; padding: 1.5px 4px; border: 1px solid #e2e8f0;">
-                                            <span dir="ltr">#{{ $gb->seat_number }} ({{ strtoupper($gb->seat_class ?: 'ECO') }})</span>
-                                        </td>
-                                        <td style="font-weight: bold; font-size: 6.8pt; padding: 1.5px 4px; border: 1px solid #e2e8f0; white-space: nowrap;">
-                                            {{ tdb($gb->passenger_name) }}
-                                        </td>
-                                        <td style="text-align: center; font-size: 6.5pt; padding: 1.5px 4px; border: 1px solid #e2e8f0;">
-                                            {{ $gb->passenger_gender === 'female' ? __('Female') : __('Male') }}
-                                        </td>
-                                        <td style="font-family: monospace; font-size: 6.5pt; text-align: {{ $isAr ? 'left' : 'right' }}; padding: 1.5px 4px; border: 1px solid #e2e8f0;">
-                                            {{ $gb->passenger_id_number ?: '—' }}
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </table>
-                        @else
-                            {{-- 2-column layout for 5 or more passengers --}}
-                            @php
-                                $chunks = $groupBookings->chunk(2);
-                            @endphp
-                            <table style="width: 100%; border-collapse: collapse;">
-                                <tr style="background-color: #f0f9ff;">
-                                    <th style="width: 8%; font-size: 6pt; color: #0369a1; text-align: center; padding: 1.5px 2px; border: 1px solid #e0f2fe;">{{ __('Seat') }}</th>
-                                    <th style="width: 26%; font-size: 6pt; color: #0369a1; text-align: {{ $isAr ? 'right' : 'left' }}; padding: 1.5px 2px; border: 1px solid #e0f2fe;">{{ __('Passenger Name') }}</th>
-                                    <th style="width: 16%; font-size: 6pt; color: #0369a1; text-align: {{ $isAr ? 'left' : 'right' }}; padding: 1.5px 2px; border: 1px solid #e0f2fe;">{{ __('ID / Iqama') }}</th>
-                                    <th style="width: 8%; font-size: 6pt; color: #0369a1; text-align: center; padding: 1.5px 2px; border: 1px solid #e0f2fe;">{{ __('Seat') }}</th>
-                                    <th style="width: 26%; font-size: 6pt; color: #0369a1; text-align: {{ $isAr ? 'right' : 'left' }}; padding: 1.5px 2px; border: 1px solid #e0f2fe;">{{ __('Passenger Name') }}</th>
-                                    <th style="width: 16%; font-size: 6pt; color: #0369a1; text-align: {{ $isAr ? 'left' : 'right' }}; padding: 1.5px 2px; border: 1px solid #e0f2fe;">{{ __('ID / Iqama') }}</th>
-                                </tr>
-                                @foreach($chunks as $chunk)
-                                    @php
-                                        $p1 = $chunk->values()->get(0);
-                                        $p2 = $chunk->values()->get(1);
-                                    @endphp
-                                    <tr>
-                                        <td style="text-align: center; font-weight: bold; color: #008cc0; font-size: 6.5pt; padding: 1px 2px; border: 1px solid #e2e8f0;">
-                                            <span dir="ltr">#{{ $p1->seat_number }}</span>
-                                        </td>
-                                        <td style="font-weight: bold; font-size: 6.2pt; padding: 1px 2px; border: 1px solid #e2e8f0; white-space: nowrap;">
-                                            {{ tdb($p1->passenger_name) }}
-                                        </td>
-                                        <td style="font-family: monospace; font-size: 5.8pt; text-align: {{ $isAr ? 'left' : 'right' }}; padding: 1px 2px; border: 1px solid #e2e8f0;">
-                                            {{ $p1->passenger_id_number ?: '—' }}
-                                        </td>
-                                        @if($p2)
-                                            <td style="text-align: center; font-weight: bold; color: #008cc0; font-size: 6.5pt; padding: 1px 2px; border: 1px solid #e2e8f0;">
-                                                <span dir="ltr">#{{ $p2->seat_number }}</span>
-                                            </td>
-                                            <td style="font-weight: bold; font-size: 6.2pt; padding: 1px 2px; border: 1px solid #e2e8f0; white-space: nowrap;">
-                                                {{ tdb($p2->passenger_name) }}
-                                            </td>
-                                            <td style="font-family: monospace; font-size: 5.8pt; text-align: {{ $isAr ? 'left' : 'right' }}; padding: 1px 2px; border: 1px solid #e2e8f0;">
-                                                {{ $p2->passenger_id_number ?: '—' }}
-                                            </td>
-                                        @else
-                                            <td colspan="3" style="border: 1px solid #e2e8f0; background-color: #fafafa;"></td>
-                                        @endif
-                                    </tr>
-                                @endforeach
-                            </table>
-                        @endif
+                    <td colspan="3" style="background-color: #f8fafc; padding: 2px 4px;">
+                        <div style="font-size: 7.5pt; color: #334155;">
+                            <strong>{{ __('Seats & Passengers') }}:</strong>
+                            @foreach($groupBookings as $gb)
+                                <span style="display: inline-block; margin-{{ $isAr ? 'left' : 'right' }}: 6px;">
+                                    <strong style="color: #008cc0;"><span dir="ltr">#{{ $gb->seat_number }}</span>:</strong> {{ tdb($gb->passenger_name) }}
+                                    @if($gb->passenger_id_number) <span style="font-size: 6.8pt; color: #64748b;">({{ $gb->passenger_id_number }})</span>@endif
+                                </span>
+                            @endforeach
+                        </div>
                     </td>
                 </tr>
             @endif
+
+            <!-- Package & Hotel Accommodation -->
             <tr>
-                <td colspan="2" style="background-color: #f8fafc; padding: 3px 6px; border-top: 1px solid #bae6fd;">
+                <td colspan="3" style="background-color: #fafafa; padding: 2.5px 5px;">
                     <table style="width: 100%; border-collapse: collapse;">
                         <tr>
-                            <td style="width: 65%; vertical-align: top; padding: 0;">
-                                <span class="field-lbl" style="font-size: 6pt; color: #0369a1; text-transform: uppercase;">{{ __('Package & Accommodation / الفندق والإقامة') }}:</span>
+                            <td style="width: 68%; vertical-align: middle; padding: 0;">
+                                <span class="field-lbl" style="font-size: 7.5pt; color: #0369a1;">{{ __('Package & Accommodation / الفندق والإقامة') }}:</span>
                                 @if($booking->package_type === 'with_hotel')
-                                    <div style="font-size: 7.5pt; font-weight: bold; color: #065f46; margin-top: 1px;">
-                                        <strong>{{ __('Hotel / الفندق') }}:</strong> {{ tdb($booking->effective_hotel_name ?: __('Hotel Accommodation')) }}
-                                        &bull; <strong style="color: #b45309;">{{ __('Room / الغرفة') }}:</strong> {{ $booking->roomTypeLabel() }}
+                                    <div style="font-size: 8.8pt; font-weight: bold; color: #065f46; margin-top: 1px;">
+                                        @if($booking->effective_hotel_name)
+                                            <strong>{{ __('Hotel') }}:</strong> {{ tdb($booking->effective_hotel_name) }} &bull;
+                                        @endif
+                                        <strong style="color: #b45309;">{{ __('Room / الغرفة') }}:</strong> {{ $booking->roomTypeLabel() }}
                                         @if($booking->hotelStaySummary())
                                             &bull; <strong style="color: #0284c7;">{{ __('Stay / الإقامة') }}:</strong> {{ $booking->hotelStaySummary() }}
                                         @elseif($booking->hotel_city)
@@ -617,27 +561,21 @@
                                         @endif
                                     </div>
                                     @if($booking->effective_hotel_address)
-                                        <div style="font-size: 6.5pt; color: #475569; margin-top: 1px;">
-                                            <strong>{{ __('Hotel Address / عنوان الفندق') }}:</strong>
-                                            {{ tdb($booking->effective_hotel_address) }}
+                                        <div style="font-size: 7.5pt; color: #475569; margin-top: 0.5px;">
+                                            <strong>{{ __('Address') }}:</strong> {{ tdb($booking->effective_hotel_address) }}
                                         </div>
                                     @endif
                                 @else
-                                    <div style="font-size: 7.5pt; font-weight: bold; color: #1e40af; margin-top: 1px;">
+                                    <div style="font-size: 8.8pt; font-weight: bold; color: #1e40af; margin-top: 1px;">
                                         {{ __('Seat Only (Transportation Only / مقعد فقط بدون فندق)') }}
                                     </div>
                                 @endif
                             </td>
-                            <td style="width: 35%; text-align: {{ $isAr ? 'left' : 'right' }}; vertical-align: top; padding: 0;">
-                                <div style="font-size: 6pt; color: #64748b; text-transform: uppercase;">{{ __('Salesman / مسؤول الحجز') }}:</div>
-                                <div style="font-size: 7.5pt; font-weight: bold; color: #0f172a; margin-top: 1px;">
+                            <td style="width: 32%; text-align: {{ $isAr ? 'left' : 'right' }}; vertical-align: middle; padding: 0;">
+                                <div style="font-size: 7.2pt; color: #64748b; text-transform: uppercase;">{{ __('Agent / مسؤول الحجز') }}:</div>
+                                <div style="font-size: 8.8pt; font-weight: bold; color: #0f172a;">
                                     {{ tdb($booking->effective_salesman) }}
                                 </div>
-                                @if($booking->effective_salesman_phone)
-                                    <div style="font-size: 6.8pt; color: #0284c7; margin-top: 1px;">
-                                        <span dir="ltr">{{ $booking->effective_salesman_phone }}</span>
-                                    </div>
-                                @endif
                             </td>
                         </tr>
                     </table>
@@ -645,214 +583,76 @@
             </tr>
         </table>
 
-        <!-- Itemized Financial Breakdown (SAR) -->
-        <table class="fare-table">
-            <thead>
-                <tr>
-                    <th style="text-align: {{ $isAr ? 'right' : 'left' }};">{{ __('Description / البيان') }}</th>
-                    <th style="width: 100px; text-align: center;">{{ __('Status / الحالة') }}</th>
-                    <th style="width: 120px; text-align: {{ $isAr ? 'left' : 'right' }};">{{ __('Amount / المبلغ') }} (SAR)</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        {{ __('Bus Seat Ticket Fare') }} (<span dir="ltr">{{ $seatNumbersText }}</span> - {{ $seatsCount }} {{ $seatsCount > 1 ? __('Seat(s)') : __('Seat') }})
-                    </td>
-                    <td style="text-align: center; font-size: 7.5pt; color: #0284c7;">
-                        {{ __('Confirmed') }}
-                    </td>
-                    <td style="text-align: {{ $isAr ? 'left' : 'right' }}; font-weight: bold;">
-                        <span dir="ltr">{{ format_currency($totalTravelFare) }}</span>
-                    </td>
-                </tr>
-                @if($totalHotelExpense > 0)
-                    <tr>
-                        <td>{{ __('Hotel Accommodation Expense') }}</td>
-                        <td style="text-align: center; font-size: 7.5pt; color: #059669;">{{ __('Reserved') }}</td>
-                        <td style="text-align: {{ $isAr ? 'left' : 'right' }}; font-weight: bold;"><span dir="ltr">{{ format_currency($totalHotelExpense) }}</span></td>
-                    </tr>
-                @endif
-                @if($totalExtraCharges > 0)
-                    <tr>
-                        <td>{{ __('Extra Charges & Service Fees') }}</td>
-                        <td style="text-align: center;">—</td>
-                        <td style="text-align: {{ $isAr ? 'left' : 'right' }};">+ <span dir="ltr">{{ format_currency($totalExtraCharges) }}</span></td>
-                    </tr>
-                @endif
-                @if($totalDiscount > 0)
-                    <tr>
-                        <td style="color: #b91c1c;">{{ __('Promotional Discount') }}</td>
-                        <td style="text-align: center;">—</td>
-                        <td style="text-align: {{ $isAr ? 'left' : 'right' }}; color: #b91c1c;">- <span dir="ltr">{{ format_currency($totalDiscount) }}</span></td>
-                    </tr>
-                @endif
-                <tr class="fare-total-row">
-                    <td>{{ __('Total Voucher Fare / إجمالي القيمة') }}</td>
-                    <td style="text-align: center;">
-                        @if($booking->payment_status === 'paid')
-                            <strong style="color: #16a34a;">{{ __('PAID') }}</strong>
-                        @elseif($booking->payment_status === 'partial')
-                            <strong style="color: #d97706;">{{ __('PARTIAL') }}</strong>
-                        @else
-                            <strong style="color: #dc2626;">{{ __('UNPAID') }}</strong>
-                        @endif
-                    </td>
-                    <td style="text-align: {{ $isAr ? 'left' : 'right' }}; color: #008cc0;">
+        <!-- Financial & Payment Summary (The 4 essential items) -->
+        <table class="fare-box-table">
+            <tr>
+                <td style="width: 28%;">
+                    <div class="fare-box-label">{{ __('Total Voucher Fare / إجمالي القيمة') }}</div>
+                    <div class="fare-box-val" style="color: #008cc0;">
                         <span dir="ltr">{{ format_currency($totalVoucherAmount) }}</span>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="color: #16a34a;">
-                        {{ __('Amount Paid / المبلغ المدفوع') }} ({{ __($booking->payment_method ?: 'cash') }})
-                    </td>
-                    <td></td>
-                    <td style="text-align: {{ $isAr ? 'left' : 'right' }}; color: #16a34a; font-weight: bold;">
+                    </div>
+                </td>
+                <td style="width: 22%;">
+                    <div class="fare-box-label">{{ __('Status / الحالة') }}</div>
+                    <div style="margin-top: 2px;">
+                        @if($booking->payment_status === 'paid')
+                            <span class="badge-paid">{{ __('PAID / مدفوع') }}</span>
+                        @elseif($booking->payment_status === 'partial')
+                            <span class="badge-partial">{{ __('PARTIAL / دفعة جزئية') }}</span>
+                        @else
+                            <span class="badge-unpaid">{{ __('UNPAID / غير مدفوع') }}</span>
+                        @endif
+                    </div>
+                </td>
+                <td style="width: 25%;">
+                    <div class="fare-box-label">{{ __('Amount Paid / المبلغ المدفوع') }}</div>
+                    <div class="fare-box-val" style="color: #16a34a;">
                         <span dir="ltr">{{ format_currency($totalPaidAmount) }}</span>
-                    </td>
-                </tr>
-                @if($totalBalanceDue > 0)
-                    <tr style="background-color: #fef2f2; font-weight: bold;">
-                        <td style="color: #dc2626;">
-                            {{ __('Balance Due at Bus / المتبقي للتحصيل عند الحافلة') }}
-                        </td>
-                        <td style="text-align: center; color: #dc2626; font-size: 7.5pt;">{{ __('Collect') }}</td>
-                        <td style="text-align: {{ $isAr ? 'left' : 'right' }}; color: #dc2626;">
-                            <span dir="ltr">{{ format_currency($totalBalanceDue) }}</span>
-                        </td>
-                    </tr>
-                @endif
-            </tbody>
+                    </div>
+                </td>
+                <td style="width: 25%; background-color: {{ $totalBalanceDue > 0 ? '#fef2f2' : '#f0fdf4' }};">
+                    <div class="fare-box-label" style="color: {{ $totalBalanceDue > 0 ? '#b91c1c' : '#15803d' }};">
+                        {{ __('Balance Due at Bus / المتبقي') }}
+                    </div>
+                    <div class="fare-box-val" style="color: {{ $totalBalanceDue > 0 ? '#dc2626' : '#16a34a' }};">
+                        <span dir="ltr">{{ format_currency($totalBalanceDue) }}</span>
+                    </div>
+                </td>
+            </tr>
         </table>
-
-        <!-- Important Guidelines -->
-        <div class="rules-box">
-            <strong>{{ __('Travel Guidelines') }}:</strong>
-            1. {{ __('Arrive at the departure terminal at least 30-45 minutes before departure.') }}
-            2. {{ __('Original Iqama/Passport is mandatory.') }}
-            3. {{ __('Baggage limit: 1 standard piece (max 25kg) + 1 hand luggage.') }}
-            4. {{ __('Madinah historical Ziyarat tour is optional with separate charges of SAR 10 per passenger.') }}
-        </div>
-
-        @php
-            $allNotes = collect(isset($groupBookings) && $groupBookings->isNotEmpty() ? $groupBookings : [$booking])
-                ->pluck('notes')
-                ->filter()
-                ->unique()
-                ->values();
-        @endphp
-        @if($allNotes->isNotEmpty())
-            <!-- Special Requests / Notes -->
-            <div class="notes-box" style="border-{{ $isAr ? 'right' : 'left' }}: 3px solid #2563eb;">
-                <strong style="color: #1e3a8a;"><i class="fas fa-clipboard-list me-1"></i>{{ __('Special Requests / Notes') }} ({{ __('طلبات خاصة / ملاحظات') }}):</strong>
-                <span>{{ $allNotes->implode(' | ') }}</span>
-            </div>
-        @endif
 
         @php
             $tripConditions = $trip?->description ?: \App\Models\TravelTrip::defaultConditions();
             $conditionBlocks = \App\Models\TravelTrip::parseConditionsBlocks($tripConditions);
             $rtlBlocks = array_values(array_filter($conditionBlocks, fn($b) => $b['type'] === 'rtl'));
             $ltrBlocks = array_values(array_filter($conditionBlocks, fn($b) => $b['type'] === 'ltr'));
-            $hasBoth = !empty($rtlBlocks) && !empty($ltrBlocks);
+            $lastArCond = !empty($rtlBlocks) ? end($rtlBlocks[0]['lines']) : '١- المكتب غير مسؤول عن الأغراض التي تُنسى في الحافلة.';
+            $lastEnCond = !empty($ltrBlocks) ? end($ltrBlocks[0]['lines']) : '1. The office is not responsible for items left behind on the bus.';
         @endphp
-        @if(!empty($conditionBlocks))
-            <!-- Trip Overview / Terms & Conditions Note -->
-            <div class="trip-overview-box" style="margin-top: 3px; background-color: #f8fafc; border: 1px solid #cbd5e1; border-{{ $isAr ? 'right' : 'left' }}: 3px solid #0284c7; padding: 4px 6px; font-size: 6.8pt; color: #1e293b; line-height: 1.25; border-radius: 2px;">
-                <div style="font-weight: bold; color: #0369a1; margin-bottom: 2px;">
-                    <i class="fas fa-file-contract me-1"></i>{{ __('Terms & Conditions / الشروط والأحكام') }}:
-                </div>
-                @if($hasBoth)
-                    <table style="width: 100%; border-collapse: collapse;">
-                        <tr>
-                            <td style="width: 50%; vertical-align: top; padding: 0 6px 0 0; direction: ltr; text-align: left; font-size: 6.5pt; color: #334155; line-height: 1.25; border-right: 1px dashed #cbd5e1;">
-                                @foreach($ltrBlocks as $block)
-                                    <div>{!! nl2br(e(implode("\n", $block['lines']))) !!}</div>
-                                @endforeach
-                            </td>
-                            <td style="width: 50%; vertical-align: top; padding: 0 0 0 6px; direction: rtl; text-align: right; font-family: 'Cairo', 'Amiri', 'Traditional Arabic', Tahoma, sans-serif; font-size: 6.5pt; color: #334155; line-height: 1.25;">
-                                @foreach($rtlBlocks as $block)
-                                    <div dir="rtl" style="direction: rtl; text-align: right;">{!! nl2br(e(implode("\n", $block['lines']))) !!}</div>
-                                @endforeach
-                            </td>
-                        </tr>
-                    </table>
-                @else
-                    @foreach($conditionBlocks as $block)
-                        @if($block['type'] === 'rtl')
-                            <div dir="rtl" style="direction: rtl; text-align: right; font-family: 'Cairo', 'Amiri', 'Traditional Arabic', Tahoma, sans-serif; font-size: 6.5pt; color: #334155; margin-bottom: 3px;">
-                                {!! nl2br(e(implode("\n", $block['lines']))) !!}
-                            </div>
-                        @else
-                            <div dir="ltr" style="direction: ltr; text-align: left; font-size: 6.5pt; color: #334155; margin-bottom: 3px;">
-                                {!! nl2br(e(implode("\n", $block['lines']))) !!}
-                            </div>
-                        @endif
-                    @endforeach
-                @endif
-            </div>
-        @endif
 
-        <!-- Perforation Cut Line -->
-        <div class="cut-line">
-            ✂ - - - - - - - - - - - - - - - - - - - - {{ __('TEAR-OFF CONDUCTOR STUB / قسيمة السائق') }} - - - - - - - - - - - - - - - - - - - - ✂
-        </div>
+        <!-- 1. Travel Guidelines: Left English, Right Arabic -->
+        <table class="guideline-table" dir="ltr" style="width: 100%;">
+            <tr>
+                <td style="width: 50%; padding: 1.5px 4px; font-size: 7.2pt; color: #0c4a6e; text-align: left; direction: ltr; vertical-align: middle;">
+                    <strong>Travel Guidelines:</strong> Madinah historical Ziyarat tour is optional with separate charges of SAR 10 per passenger.
+                </td>
+                <td style="width: 50%; padding: 1.5px 4px; font-size: 7.2pt; color: #0c4a6e; text-align: right; direction: rtl; vertical-align: middle;">
+                    <strong>إرشادات السفر:</strong> رحلة مزارات المدينة المنورة التاريخية اختيارية برسم 10 ريال للراكب.
+                </td>
+            </tr>
+        </table>
 
-        <!-- Tear-Off Conductor Inspection Counterfoil (NO BARCODE LINES) -->
-        <div class="stub-box">
-            <table class="stub-table">
-                <tr>
-                    <td style="width: 48%;">
-                        <div style="font-weight: bold; font-size: 7.5pt; color: #0f172a;">{{ $brandName }}</div>
-                        @if($seatsCount > 1)
-                            <div style="font-size: 6.5pt; white-space: nowrap;"><strong>{{ __('Booker') }}:</strong> {{ tdb($booking->passenger_name) }}</div>
-                            @if($seatsCount <= 3)
-                                <div style="font-size: 5.8pt; color: #334155; margin-bottom: 1px;">
-                                    @foreach($groupBookings as $gb)
-                                        <span style="white-space: nowrap; margin-{{ $isAr ? 'left' : 'right' }}: 4px;"><span dir="ltr">#{{ $gb->seat_number }}</span>: {{ tdb($gb->passenger_name) }}</span>
-                                    @endforeach
-                                </div>
-                            @else
-                                <div style="font-size: 5.8pt; color: #334155; margin-bottom: 1px; white-space: nowrap;">
-                                    <strong>{{ __('Group') }}:</strong> {{ $seatsCount }} {{ __('Passengers Booked') }}
-                                </div>
-                            @endif
-                        @else
-                            <div style="font-size: 6.5pt; white-space: nowrap;"><strong>{{ __('Passenger') }}:</strong> {{ tdb($booking->passenger_name) }}</div>
-                        @endif
-                        <div style="font-size: 6.5pt; white-space: nowrap;"><strong>{{ __('Phone') }}:</strong> <span dir="ltr">{{ $booking->passenger_phone }}</span></div>
-                        <div style="font-size: 6.5pt; white-space: nowrap;"><strong>{{ __('Route') }}:</strong> {{ $trip ? tdb($trip->departure_city) : '' }} {!! $isAr ? '&larr;' : '&rarr;' !!} {{ $trip ? tdb($trip->destination_city) : '' }}</div>
-                        <div style="font-size: 6.2pt; color: #475569; white-space: nowrap;"><strong>{{ __('Agent') }}:</strong> {{ tdb($booking->effective_salesman) }}@if($booking->effective_salesman_phone) (<span dir="ltr">{{ $booking->effective_salesman_phone }}</span>)@endif @if($booking->package_type === 'with_hotel' && $booking->effective_hotel_name) &bull; <strong>{{ __('Hotel') }}:</strong> {{ tdb($booking->effective_hotel_name) }}@endif</div>
-                    </td>
-                    <td style="width: 28%; text-align: center;">
-                        <div style="font-size: 6pt; color: #64748b; text-transform: uppercase;">{{ __('Allocated Seat(s)') }}</div>
-                        <div class="stub-seat-box" dir="ltr">
-                            {{ $seatNumbersText }}
-                        </div>
-                        <div style="font-size: 6.5pt; margin-top: 2px;">
-                            @if($totalBalanceDue > 0)
-                                <strong style="color: #dc3545;">{{ __('DUE') }}: <span dir="ltr">{{ format_currency($totalBalanceDue) }}</span></strong>
-                            @else
-                                <strong style="color: #16a34a;">{{ __('FARE PAID') }}</strong>
-                            @endif
-                        </div>
-                    </td>
-                    <td style="width: 24%; text-align: {{ $isAr ? 'left' : 'right' }}; vertical-align: middle;">
-                        <div style="border: 1px solid #cbd5e1; background-color: #ffffff; padding: 4px; text-align: center;">
-                            <div style="font-size: 6.5pt; color: #64748b;">[ &nbsp; ] {{ __('Boarded / صعد') }}</div>
-                            <div style="font-size: 6pt; color: #94a3b8; margin-top: 6px;">{{ __('Conductor Signature') }}</div>
-                        </div>
-                    </td>
-                </tr>
-            </table>
-
-            <!-- Booking Reference Centered - NO BARCODE LINES -->
-            <div style="text-align: center; margin-top: 3px;">
-                <div style="font-size: 7pt; font-family: monospace; font-weight: bold; color: #475569; letter-spacing: 1px;" dir="ltr">
-                    {{ $booking->booking_reference }}
-                </div>
-            </div>
-        </div>
+        <!-- 2. Terms & Conditions: Left English, Right Arabic -->
+        <table class="terms-table" dir="ltr" style="width: 100%;">
+            <tr>
+                <td style="width: 50%; padding: 1.5px 4px; font-size: 7.2pt; color: #78350f; text-align: left; direction: ltr; vertical-align: middle;">
+                    <strong>Terms &amp; Conditions:</strong> {{ $lastEnCond }}
+                </td>
+                <td style="width: 50%; padding: 1.5px 4px; font-size: 7.2pt; color: #78350f; text-align: right; direction: rtl; vertical-align: middle;">
+                    <strong>الشروط والأحكام:</strong> {{ $lastArCond }}
+                </td>
+            </tr>
+        </table>
 
         <div class="footer-note" dir="{{ $dir }}">
             {{ __('Thank you for traveling with us. Verified Official Travel Voucher.') }} &bull; <span dir="ltr">{{ now()->format('d M Y, h:i A') }}</span>

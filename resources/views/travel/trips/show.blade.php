@@ -13,8 +13,11 @@
             <div class="d-flex align-items-center gap-2">
                 <h2 class="fw-bold text-dark mb-0">{{ tdb($trip->title) }}</h2>
                 <span class="badge-soft badge-soft-primary">{{ $trip->trip_code }}</span>
-                <span class="badge-soft {{ $trip->status === 'upcoming' ? 'badge-soft-info' : ($trip->status === 'completed' ? 'badge-soft-success' : 'badge-soft-warning') }}">
-                    {{ __(ucfirst($trip->status)) }}
+                @php
+                    $bMeta = $trip->effectiveStatusBadge();
+                @endphp
+                <span class="badge {{ $bMeta['class'] }} px-2 py-1">
+                    <i class="{{ $bMeta['icon'] }} me-1"></i> {{ $bMeta['label'] }}
                 </span>
             </div>
             <p class="text-muted small mb-0 mt-1">
@@ -54,17 +57,43 @@
             </ul>
         </div>
         @if(!$isEmployee)
-        <a href="{{ route('travel.trips.edit', $trip->id) }}" class="btn btn-outline-info d-flex align-items-center shadow-sm">
-            <i class="fas fa-edit me-2"></i> {{ __('Edit Trip') }}
-        </a>
+            @if($trip->canBeEdited())
+                <a href="{{ route('travel.trips.edit', $trip->id) }}" class="btn btn-outline-info d-flex align-items-center shadow-sm">
+                    <i class="fas fa-edit me-2"></i> {{ __('Edit Trip') }}
+                </a>
+            @else
+                <button class="btn btn-outline-secondary d-flex align-items-center shadow-sm disabled" disabled style="cursor: not-allowed; opacity: 0.65;" title="{{ __('Trip departed - editing locked') }}">
+                    <i class="fas fa-lock me-2"></i> {{ __('Edit Trip (Locked)') }}
+                </button>
+            @endif
         @endif
-        @if($trip->availableSeatsCount() > 0)
+        @if($trip->availableSeatsCount() > 0 && !$trip->isPastTrip())
             <a href="{{ route('travel.bookings.create', ['trip_id' => $trip->id]) }}" class="btn btn-primary-modern d-flex align-items-center shadow-sm text-nowrap">
                 <i class="fas fa-plus me-2"></i> {{ __('Book Passenger Seat') }}
             </a>
+        @elseif($trip->isPastTrip())
+            <button class="btn btn-secondary d-flex align-items-center shadow-sm text-nowrap disabled" disabled style="cursor: not-allowed; opacity: 0.65;">
+                <i class="fas fa-history me-2"></i> {{ __('Trip Departed') }}
+            </button>
         @endif
     </div>
 </div>
+
+@if($trip->isPastTrip())
+<div class="alert alert-secondary border-0 shadow-sm rounded-4 p-3 mb-4 d-flex align-items-center gap-3">
+    <div class="rounded-circle d-flex align-items-center justify-content-center bg-secondary text-white" style="width: 44px; height: 44px; flex-shrink: 0;">
+        <i class="fas fa-lock fa-lg"></i>
+    </div>
+    <div class="flex-grow-1">
+        <h6 class="fw-bold mb-1 text-dark">
+            <i class="fas fa-history text-warning me-1"></i> {{ __('Trip Departed / Locked Record (رحلة منتهية / مغلقة للتعديل)') }}
+        </h6>
+        <p class="text-muted small mb-0">
+            {{ __('This trip departed on :date. Modifying trip parameters, editing details, and booking new seats are strictly locked.', ['date' => $trip->departure_date ? $trip->departure_date->format('l, d M Y - h:i A') : 'N/A']) }}
+        </p>
+    </div>
+</div>
+@endif
 
 <!-- Trip Summary Bar -->
 <div class="row g-3 mb-4">
@@ -252,6 +281,14 @@
                                                     <span class="seat-num">{{ $sNum }}</span>
                                                     <i class="fas fa-user seat-icon"></i>
                                                 </a>
+                                            @elseif($trip->isPastTrip())
+                                                <div class="btn-seat seat-economy text-decoration-none disabled" 
+                                                     style="opacity: 0.5; cursor: not-allowed;" 
+                                                     data-bs-toggle="tooltip"
+                                                     title="{{ __('Seat #') }}{{ $sNum }} - {{ __('Trip Departed / Booking Closed') }}">
+                                                    <span class="seat-num">{{ $sNum }}</span>
+                                                    <i class="fas fa-lock seat-icon"></i>
+                                                </div>
                                             @else
                                                 <a href="{{ route('travel.bookings.create', ['trip_id' => $trip->id, 'seat' => $sNum]) }}" 
                                                    class="btn-seat seat-economy text-decoration-none"
@@ -288,6 +325,14 @@
                                                     <span class="seat-num">{{ $sNum }}</span>
                                                     <i class="fas fa-user seat-icon"></i>
                                                 </a>
+                                            @elseif($trip->isPastTrip())
+                                                <div class="btn-seat seat-economy text-decoration-none disabled" 
+                                                     style="opacity: 0.5; cursor: not-allowed;" 
+                                                     data-bs-toggle="tooltip"
+                                                     title="{{ __('Seat #') }}{{ $sNum }} - {{ __('Trip Departed / Booking Closed') }}">
+                                                    <span class="seat-num">{{ $sNum }}</span>
+                                                    <i class="fas fa-lock seat-icon"></i>
+                                                </div>
                                             @else
                                                 <a href="{{ route('travel.bookings.create', ['trip_id' => $trip->id, 'seat' => $sNum]) }}" 
                                                    class="btn-seat seat-economy text-decoration-none"
@@ -323,6 +368,14 @@
                                                 <span class="seat-num">{{ $sNum }}</span>
                                                 <i class="fas fa-user seat-icon"></i>
                                             </a>
+                                        @elseif($trip->isPastTrip())
+                                            <div class="btn-seat seat-economy text-decoration-none w-100 disabled" 
+                                                 style="opacity: 0.5; cursor: not-allowed;" 
+                                                 data-bs-toggle="tooltip"
+                                                 title="{{ __('Seat #') }}{{ $sNum }} - {{ __('Trip Departed / Booking Closed') }}">
+                                                <span class="seat-num">{{ $sNum }}</span>
+                                                <i class="fas fa-lock seat-icon"></i>
+                                            </div>
                                         @else
                                             <a href="{{ route('travel.bookings.create', ['trip_id' => $trip->id, 'seat' => $sNum]) }}" 
                                                class="btn-seat seat-economy text-decoration-none w-100"

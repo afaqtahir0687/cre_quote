@@ -22,7 +22,8 @@ class TravelTripController extends Controller
         $query = TravelTrip::forCurrentShop()
             ->with(['employee'])
             ->withCount('confirmedBookings')
-            ->latest('departure_date');
+            ->orderByRaw("CASE WHEN departure_date >= NOW() AND status = 'upcoming' THEN 0 ELSE 1 END")
+            ->orderBy('id', 'desc');
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -196,6 +197,14 @@ class TravelTripController extends Controller
         }
 
         $trip = TravelTrip::forCurrentShop()->findOrFail($id);
+
+        if ($trip->isPastTrip()) {
+            return redirect()->route('travel.trips.show', $trip->id)
+                ->with('error', __('This trip has already departed or completed on :date and is locked. Editing is not permitted. / لقد غادرت هذه الرحلة أو انتهى موعدها بتاريخ :date وهي مقفلة ولا يمكن تعديلها.', [
+                    'date' => $trip->departure_date ? $trip->departure_date->format('d M Y') : ''
+                ]));
+        }
+
         $departureCities = TravelTrip::dynamicDepartureCities();
         $destinationCities = TravelTrip::dynamicDestinationCities();
         $durations = TravelTrip::dynamicDurations();
@@ -215,6 +224,13 @@ class TravelTripController extends Controller
         }
 
         $trip = TravelTrip::forCurrentShop()->findOrFail($id);
+
+        if ($trip->isPastTrip()) {
+            return redirect()->route('travel.trips.show', $trip->id)
+                ->with('error', __('Cannot update trip (:code). This trip has already departed or ended and records are locked. / لا يمكن تحديث الرحلة لأنها غادرت أو انتهت وسجلاتها مقفلة.', [
+                    'code' => $trip->trip_code,
+                ]));
+        }
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -278,6 +294,13 @@ class TravelTripController extends Controller
     public function assignEmployee(Request $request, $id)
     {
         $trip = TravelTrip::forCurrentShop()->findOrFail($id);
+
+        if ($trip->isPastTrip()) {
+            return redirect()->route('travel.trips.show', $trip->id)
+                ->with('error', __('Cannot update trip (:code). This trip has already departed or ended and records are locked. / لا يمكن تحديث الرحلة لأنها غادرت أو انتهت وسجلاتها مقفلة.', [
+                    'code' => $trip->trip_code,
+                ]));
+        }
         $validated = $request->validate([
             'employee_id' => 'nullable|exists:employees,id',
         ]);
@@ -304,6 +327,13 @@ class TravelTripController extends Controller
         }
 
         $trip = TravelTrip::forCurrentShop()->findOrFail($id);
+
+        if ($trip->isPastTrip()) {
+            return redirect()->route('travel.trips.show', $trip->id)
+                ->with('error', __('Cannot update trip (:code). This trip has already departed or ended and records are locked. / لا يمكن تحديث الرحلة لأنها غادرت أو انتهت وسجلاتها مقفلة.', [
+                    'code' => $trip->trip_code,
+                ]));
+        }
 
         if ($trip->bookedSeatsCount() > 0) {
             return redirect()->back()->with('error', __('Cannot delete trip because it has confirmed passenger bookings. Please cancel bookings first.'));
@@ -362,6 +392,9 @@ class TravelTripController extends Controller
             'return_date_formatted' => $trip->formattedReturnWithDay(true),
             'hotel_name' => $trip->hotel_name,
             'hotel_address' => $trip->hotel_address,
+            'is_past' => $trip->isPastTrip(),
+            'can_edit' => $trip->canBeEdited(),
+            'effective_status' => $trip->effectiveStatus(),
             'seats' => $seats,
         ]);
     }

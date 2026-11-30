@@ -75,6 +75,20 @@
     [dir="rtl"] .filter-option.selected { border-right-color: #0d6efd; }
     .filter-option.selected .check-icon { display: inline-block; color: #0d6efd; }
     .filter-option .check-icon { display: none; }
+    .filter-option.disabled {
+        background: #f8fafc;
+        color: #94a3b8;
+        cursor: not-allowed;
+        opacity: 0.65;
+    }
+    .filter-option.disabled:hover {
+        background: #fee2e2;
+        border-left-color: #ef4444;
+        color: #dc2626;
+    }
+    [dir="rtl"] .filter-option.disabled:hover {
+        border-right-color: #ef4444;
+    }
     .filter-empty { padding: 14px; text-align: center; color: #6c757d; font-size: .875rem; }
 </style>
 @endsection
@@ -123,7 +137,8 @@
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-light text-primary border-end-0"><i class="fas fa-calendar-day"></i></span>
                         <input type="date" id="tripDepartureDateFilter" class="form-control" 
-                               value="{{ $selectedTrip && $selectedTrip->departure_date ? $selectedTrip->departure_date->format('Y-m-d') : '' }}"
+                               min="{{ date('Y-m-d') }}"
+                               value="{{ $selectedTrip && $selectedTrip->departure_date && !$selectedTrip->isPastTrip() ? $selectedTrip->departure_date->format('Y-m-d') : date('Y-m-d') }}"
                                placeholder="YYYY-MM-DD" title="{{ __('Pick a departure date to filter trips') }}">
                         <button type="button" class="btn btn-outline-secondary btn-sm" id="clearTripDateFilterBtn" title="{{ __('Show all scheduled trips') }}">
                             <i class="fas fa-calendar-check me-1"></i> {{ __('All Dates') }}
@@ -139,9 +154,10 @@
                     <select name="travel_trip_id" id="tripSelect" class="form-select @error('travel_trip_id') is-invalid @enderror" required onchange="onTripSelectChanged(this.value)">
                         @foreach($trips as $t)
                             @php
-                                $depDateFormatted = $t->formattedDepartureWithDay(true);
+                                $isPast = $t->isPastTrip();
+                                $depDateFormatted = $t->formattedDepartureWithDay(false);
                                 $depDateYmd = $t->departure_date ? $t->departure_date->format('Y-m-d') : '';
-                                $retDateFormatted = $t->formattedReturnWithDay(true);
+                                $retDateFormatted = $t->formattedReturnWithDay(false);
                                 $freeSeats = $t->availableSeatsCount();
                             @endphp
                             <option value="{{ $t->id }}" 
@@ -160,8 +176,14 @@
                                     data-trip-title="{{ tdb($t->title) }}"
                                     data-departure-city="{{ tdb($t->departure_city) }}"
                                     data-destination-city="{{ tdb($t->destination_city) }}"
+                                    data-is-past="{{ $isPast ? '1' : '0' }}"
+                                    {{ $isPast ? 'disabled' : '' }}
                                     {{ $selectedTrip && $selectedTrip->id == $t->id ? 'selected' : '' }}>
-                                [{{ $depDateFormatted }}] &bull; {{ $t->trip_code }} — {{ tdb($t->title) }} ({{ $freeSeats }} {{ __('Seats Free') }})
+                                @if($isPast)
+                                    [🔒 {{ app()->getLocale() === 'ar' ? 'غادرت ومقفلة' : 'DEPARTED / LOCKED' }}] [{{ $depDateFormatted }}] &bull; {{ $t->trip_code }} — {{ tdb($t->title) }}
+                                @else
+                                    [{{ $depDateFormatted }}] &bull; {{ $t->trip_code }} — {{ tdb($t->title) }} ({{ $freeSeats }} {{ app()->getLocale() === 'ar' ? 'مقاعد شاغرة' : 'Seats Free' }})
+                                @endif
                             </option>
                         @endforeach
                     </select>
@@ -192,7 +214,7 @@
                                         <i class="fas fa-plane-departure text-success me-1"></i> {{ __('Departure Date & Time') }}
                                     </span>
                                     <span class="fw-bold text-dark small d-block mt-1" id="tripScheduleDeparture">
-                                        {{ $selectedTrip ? $selectedTrip->formattedDepartureWithDay(true) : __('Not Set') }}
+                                        {{ $selectedTrip ? $selectedTrip->formattedDepartureWithDay(false) : __('Not Set') }}
                                     </span>
                                     <span class="text-muted extra-small d-block mt-1" id="tripScheduleFromCity">
                                         <i class="fas fa-map-marker-alt text-danger me-1"></i> {{ $selectedTrip ? tdb($selectedTrip->departure_city) : '' }}
@@ -205,7 +227,7 @@
                                         <i class="fas fa-plane-arrival text-danger me-1"></i> {{ __('Return Date & Time') }}
                                     </span>
                                     <span class="fw-bold text-dark small d-block mt-1" id="tripScheduleReturn">
-                                        {{ $selectedTrip ? $selectedTrip->formattedReturnWithDay(true) : __('Not Set') }}
+                                        {{ $selectedTrip ? $selectedTrip->formattedReturnWithDay(false) : __('Not Set') }}
                                     </span>
                                     <span class="text-muted extra-small d-block mt-1" id="tripScheduleToCity">
                                         <i class="fas fa-map-marker-alt text-primary me-1"></i> {{ $selectedTrip ? tdb($selectedTrip->destination_city) : '' }}
@@ -213,6 +235,16 @@
                                             &bull; <span class="badge bg-light text-dark border extra-small">{{ $selectedTrip->duration_days }} {{ __('Days') }}</span>
                                         @endif
                                     </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="tripScheduleDepartedWarning" class="alert alert-danger border-0 mt-2 mb-0 py-2 px-3 rounded-2" style="{{ $selectedTrip && $selectedTrip->isPastTrip() ? '' : 'display: none;' }}">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="fas fa-lock text-danger fs-5"></i>
+                                <div>
+                                    <strong class="d-block small">{{ __('Trip Departed / Bookings Locked') }}</strong>
+                                    <span class="extra-small text-muted">{{ __('This trip has already departed. New seat bookings cannot be made.') }}</span>
                                 </div>
                             </div>
                         </div>
@@ -746,7 +778,7 @@
 
                 <div class="mt-4 pt-2 border-top d-flex justify-content-end gap-2">
                     <a href="{{ route('travel.bookings.index') }}" class="btn btn-outline-secondary">{{ __('Cancel') }}</a>
-                    <button type="submit" class="btn btn-primary-modern px-4" id="submitBookingBtn">
+                    <button type="submit" class="btn btn-primary-modern px-4" id="submitBookingBtn" {{ $selectedTrip && $selectedTrip->isPastTrip() ? 'disabled' : '' }}>
                         <i class="fas fa-check-circle me-1"></i> {{ __('Confirm Reservation & Print Ticket') }}
                     </button>
                 </div>
@@ -837,8 +869,162 @@
         selectedSeats = [{{ (int) $selectedSeat }}];
     @endif
 
+    function showDepartedTripSweetAlert(opt) {
+        const tripCode = opt ? (opt.dataset.tripCode || '') : '';
+        const tripTitle = opt ? (opt.dataset.tripTitle || '') : '';
+        const depDate = opt ? (opt.dataset.departureDatetime || opt.dataset.departureDate || '') : '';
+        const isAr = (document.documentElement.lang === 'ar' || document.documentElement.dir === 'rtl' || '{{ app()->getLocale() }}' === 'ar');
+
+        if (typeof Swal !== 'undefined') {
+            if (isAr) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'الرحلة غادرت ومقفلة',
+                    html: `
+                        <div class="text-end" dir="rtl" style="font-size: 0.95rem; line-height: 1.7;">
+                            <div class="alert alert-warning py-2 px-3 mb-3 border-0 rounded-3 d-flex align-items-center gap-2">
+                                <i class="fas fa-exclamation-triangle fa-lg text-warning flex-shrink-0"></i>
+                                <div class="text-end w-100">
+                                    <strong class="d-block text-dark">${tripCode ? tripCode + ' &bull; ' : ''}${tripTitle || 'الرحلة'}</strong>
+                                    <span class="small text-muted"><i class="fas fa-calendar-times text-danger ms-1"></i> ${depDate}</span>
+                                </div>
+                            </div>
+                            <p class="mb-2 text-dark fw-bold">
+                                لقد غادرت هذه الرحلة بالفعل وتجاوزت موعد انطلاقها.
+                            </p>
+                            <p class="text-muted small mb-0">
+                                تم إغلاق حجز المقاعد لهذه الرحلة نظراً لمغادرتها. يرجى اختيار موعد اليوم أو رحلة قادمة متاحة من القائمة.
+                            </p>
+                        </div>
+                    `,
+                    confirmButtonText: '<i class="fas fa-check ms-1"></i> حسناً',
+                    confirmButtonColor: '#0d6efd',
+                    customClass: {
+                        popup: 'rounded-4 shadow-lg'
+                    }
+                });
+            } else {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Trip Departed & Locked',
+                    html: `
+                        <div class="text-start" dir="ltr" style="font-size: 0.95rem; line-height: 1.7;">
+                            <div class="alert alert-warning py-2 px-3 mb-3 border-0 rounded-3 d-flex align-items-center gap-2">
+                                <i class="fas fa-exclamation-triangle fa-lg text-warning flex-shrink-0"></i>
+                                <div>
+                                    <strong class="d-block text-dark">${tripCode ? tripCode + ' &bull; ' : ''}${tripTitle || 'Trip'}</strong>
+                                    <span class="small text-muted"><i class="fas fa-calendar-times text-danger me-1"></i> ${depDate}</span>
+                                </div>
+                            </div>
+                            <p class="mb-2 text-dark fw-bold">
+                                This trip has already departed.
+                            </p>
+                            <p class="text-muted small mb-0">
+                                The departure schedule for this trip has passed and seat booking is now closed. Please select an active upcoming departure from the list.
+                            </p>
+                        </div>
+                    `,
+                    confirmButtonText: '<i class="fas fa-check me-1"></i> OK',
+                    confirmButtonColor: '#0d6efd',
+                    customClass: {
+                        popup: 'rounded-4 shadow-lg'
+                    }
+                });
+            }
+        } else {
+            if (isAr) {
+                alert('غادرت الرحلة ' + tripCode + ' بتاريخ ' + depDate + '. تم إغلاق الحجز. يرجى اختيار رحلة قادمة.');
+            } else {
+                alert('Trip ' + tripCode + ' departed on ' + depDate + '. New bookings are closed. Please select an upcoming trip.');
+            }
+        }
+    }
+
+    function showPastDateSweetAlert(pastDate) {
+        const isAr = (document.documentElement.lang === 'ar' || document.documentElement.dir === 'rtl' || '{{ app()->getLocale() }}' === 'ar');
+
+        if (typeof Swal !== 'undefined') {
+            if (isAr) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'تاريخ غير متاح',
+                    html: `
+                        <div class="text-end" dir="rtl" style="font-size: 0.95rem; line-height: 1.7;">
+                            <div class="alert alert-danger py-2 px-3 mb-3 border-0 rounded-3 d-flex align-items-center gap-2">
+                                <i class="fas fa-ban fa-lg text-danger flex-shrink-0"></i>
+                                <div class="text-end w-100">
+                                    <strong class="d-block text-dark">${pastDate}</strong>
+                                    <span class="small text-danger">تاريخ مغادرة سابق</span>
+                                </div>
+                            </div>
+                            <p class="mb-2 text-dark fw-bold">
+                                لا يمكن حجز التذاكر لتواريخ سابقة أو منتهية.
+                            </p>
+                            <p class="text-muted small mb-0">
+                                يرجى تحديد تاريخ اليوم أو تاريخ رحلة قادمة من التقويم.
+                            </p>
+                        </div>
+                    `,
+                    confirmButtonText: '<i class="fas fa-check ms-1"></i> حسناً',
+                    confirmButtonColor: '#0d6efd',
+                    customClass: {
+                        popup: 'rounded-4 shadow-lg'
+                    }
+                });
+            } else {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Past Date Not Allowed',
+                    html: `
+                        <div class="text-start" dir="ltr" style="font-size: 0.95rem; line-height: 1.7;">
+                            <div class="alert alert-danger py-2 px-3 mb-3 border-0 rounded-3 d-flex align-items-center gap-2">
+                                <i class="fas fa-ban fa-lg text-danger flex-shrink-0"></i>
+                                <div>
+                                    <strong class="d-block text-dark">${pastDate}</strong>
+                                    <span class="small text-danger">Past Departure Date</span>
+                                </div>
+                            </div>
+                            <p class="mb-2 text-dark fw-bold">
+                                You cannot select a past date for booking.
+                            </p>
+                            <p class="text-muted small mb-0">
+                                Please choose today's date or a future departure date from the calendar.
+                            </p>
+                        </div>
+                    `,
+                    confirmButtonText: '<i class="fas fa-check me-1"></i> OK',
+                    confirmButtonColor: '#0d6efd',
+                    customClass: {
+                        popup: 'rounded-4 shadow-lg'
+                    }
+                });
+            }
+        } else {
+            if (isAr) {
+                alert('لا يمكن تحديد تاريخ سابق للحجز. يرجى اختيار تاريخ اليوم أو تاريخ قادم.');
+            } else {
+                alert('Past dates cannot be selected for booking. Please select today or a future date.');
+            }
+        }
+    }
+
     function onTripSelectChanged(tripId) {
         if (!tripId) return;
+        const select = document.getElementById('tripSelect');
+        const opt = select ? select.querySelector(`option[value="${tripId}"]`) : null;
+        if (opt && (opt.disabled || opt.dataset.isPast === '1')) {
+            showDepartedTripSweetAlert(opt);
+            const firstActive = select.querySelector('option:not([disabled]):not([data-is-past="1"])');
+            if (firstActive) {
+                select.value = firstActive.value;
+                if (select._filterControl) {
+                    select._filterControl.syncFromSelect();
+                }
+                tripId = firstActive.value;
+            } else {
+                return;
+            }
+        }
         selectedSeats = [];
         const hotelInput = document.getElementById('hotelExpenseInput');
         if (hotelInput) delete hotelInput.dataset.userEdited;
@@ -875,7 +1061,33 @@
 
         if (codeEl) codeEl.textContent = opt.dataset.tripCode || '';
         if (titleEl) titleEl.textContent = opt.dataset.tripTitle || '';
-        if (freeSeatsEl) freeSeatsEl.innerHTML = `<i class="fas fa-chair me-1"></i> ${opt.dataset.availableSeats || 0} {{ __('Seats Free') }}`;
+
+        const isPast = (opt.dataset.isPast === '1');
+        const submitBtn = document.getElementById('submitBookingBtn');
+        const departedWarning = document.getElementById('tripScheduleDepartedWarning');
+
+        if (isPast) {
+            if (freeSeatsEl) {
+                freeSeatsEl.className = 'badge bg-secondary text-white extra-small px-2 py-1';
+                freeSeatsEl.innerHTML = `<i class="fas fa-lock me-1"></i> {{ __('Trip Departed / Locked') }}`;
+            }
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.title = '{{ __("This trip has already departed. New bookings are closed.") }}';
+            }
+            if (departedWarning) departedWarning.style.display = 'block';
+        } else {
+            if (freeSeatsEl) {
+                freeSeatsEl.className = 'badge bg-success text-white extra-small px-2 py-1';
+                freeSeatsEl.innerHTML = `<i class="fas fa-chair me-1"></i> ${opt.dataset.availableSeats || 0} {{ __('Seats Free') }}`;
+            }
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.removeAttribute('title');
+            }
+            if (departedWarning) departedWarning.style.display = 'none';
+        }
+
         if (depEl) depEl.textContent = opt.dataset.departureDatetime || '{{ __("Not Set") }}';
         if (retEl) retEl.textContent = opt.dataset.returnDatetime || '{{ __("Not Set") }}';
         if (fromEl) fromEl.innerHTML = `<i class="fas fa-map-marker-alt text-danger me-1"></i> ${opt.dataset.departureCity || ''}`;
@@ -917,7 +1129,8 @@
 
         Array.from(select.options).forEach(function(opt) {
             const optDate = opt.dataset.departureDate || '';
-            const matches = !targetDate || optDate === targetDate;
+            const isPast = (opt.dataset.isPast === '1' || opt.disabled);
+            const matches = (!targetDate || optDate === targetDate) && !isPast;
             if (matches) {
                 matchCount++;
                 if (!matchingTripId) matchingTripId = opt.value;
@@ -1182,6 +1395,13 @@
             btn.disabled = true;
             btn.title = `{{ __("Seat") }} #${seatNum} - {{ __("Booked by") }} ${seatInfo.passenger_name}`;
             btn.innerHTML = `<span>${seatNum}</span><i class="fas fa-lock" style="font-size: 0.6rem;"></i>`;
+        } else if (currentTripData && currentTripData.is_past) {
+            btn.classList.add('seat-state-booked');
+            btn.disabled = true;
+            btn.style.opacity = '0.45';
+            btn.style.cursor = 'not-allowed';
+            btn.title = `{{ __("Seat") }} #${seatNum} - {{ __("Trip Departed / Booking Closed") }}`;
+            btn.innerHTML = `<span>${seatNum}</span><i class="fas fa-ban" style="font-size: 0.6rem;"></i>`;
         } else {
             btn.classList.add('seat-state-free');
             if (selectedSeats.includes(seatNum)) {
@@ -1726,6 +1946,28 @@
         const dateFilterInput = document.getElementById('tripDepartureDateFilter');
         if (dateFilterInput) {
             dateFilterInput.addEventListener('change', function() {
+                const val = this.value;
+                if (!val) {
+                    filterTripsByDate(null);
+                    return;
+                }
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const parts = val.split('-');
+                if (parts.length === 3) {
+                    const chosen = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+                    chosen.setHours(0, 0, 0, 0);
+                    if (chosen < today) {
+                        showPastDateSweetAlert(val);
+                        const currentSelectOpt = document.querySelector('#tripSelect option:checked');
+                        const fallbackDate = (currentSelectOpt && currentSelectOpt.dataset.departureDate && currentSelectOpt.dataset.isPast !== '1')
+                            ? currentSelectOpt.dataset.departureDate
+                            : '{{ date("Y-m-d") }}';
+                        this.value = fallbackDate;
+                        filterTripsByDate(this.value);
+                        return;
+                    }
+                }
                 filterTripsByDate(this.value);
             });
         }
@@ -1823,16 +2065,21 @@
         }
 
         function addOptionItem(opt, groupHeader) {
+            const isOptDisabled = opt.disabled || (opt.dataset.isPast === '1');
             const itemEl = document.createElement('div');
-            itemEl.className = 'filter-option';
+            itemEl.className = 'filter-option' + (isOptDisabled ? ' disabled' : '');
             itemEl.dataset.value = opt.value;
+            if (isOptDisabled) itemEl.dataset.isPast = '1';
 
             const nameSpan = document.createElement('span');
             nameSpan.className = 'opt-name';
             nameSpan.textContent = opt.text;
 
             const icon = document.createElement('i');
-            icon.className = 'fas fa-check check-icon';
+            icon.className = isOptDisabled ? 'fas fa-lock text-danger check-icon' : 'fas fa-check check-icon';
+            if (isOptDisabled) {
+                icon.style.display = 'inline-block';
+            }
 
             itemEl.appendChild(nameSpan);
             itemEl.appendChild(icon);
@@ -1843,12 +2090,17 @@
                 opt: opt,
                 value: opt.value,
                 text: opt.text,
+                disabled: isOptDisabled,
                 groupHeader: groupHeader,
                 searchStr: (opt.text + ' ' + opt.value + ' ' + (opt.dataset.name || '') + ' ' + (opt.dataset.phone || '') + ' ' + (opt.dataset.departureDate || '') + ' ' + (opt.dataset.departureDatetime || '') + ' ' + (opt.dataset.tripCode || '')).toLowerCase()
             };
 
             itemEl.addEventListener('click', function(e) {
                 e.stopPropagation();
+                if (itemObj.disabled) {
+                    showDepartedTripSweetAlert(itemObj.opt);
+                    return;
+                }
                 selectOption(itemObj);
             });
 
@@ -1856,6 +2108,10 @@
         }
 
         function selectOption(itemObj) {
+            if (itemObj.disabled) {
+                showDepartedTripSweetAlert(itemObj.opt);
+                return;
+            }
             select.value = itemObj.value;
             syncFromSelect();
             closePanel();
