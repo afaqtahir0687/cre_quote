@@ -8,6 +8,14 @@ use Illuminate\Http\Request;
 
 class TravelTripController extends Controller
 {
+    /**
+     * Check if user is authorized to manage or schedule trips.
+     */
+    private function canManageTrips(): bool
+    {
+        $user = auth()->user();
+        return $user && $user->hasPermission('travel_trips_manage');
+    }
     public function __construct()
     {
         $this->middleware('auth');
@@ -65,7 +73,7 @@ class TravelTripController extends Controller
 
         $trips = $query->paginate(12)->withQueryString();
 
-        $isEmployee = auth()->user()->role === 'employee';
+        $isEmployee = !$this->canManageTrips();
         $employees = \App\Models\Employee::orderBy('name')->get();
 
         $stats = [
@@ -84,9 +92,9 @@ class TravelTripController extends Controller
      */
     public function create()
     {
-        if (!auth()->user()->isSuperAdmin() && !auth()->user()->isAdmin()) {
+        if (!$this->canManageTrips()) {
             return redirect()->route('travel.trips.index')
-                ->with('error', __('Unauthorized action. Only Admin can create new trips or bus schedules.'));
+                ->with('error', __('Unauthorized action. Only Admin or Supervisor can create new trips or bus schedules.'));
         }
 
         $shopId = current_shop_id() ?? auth()->user()->shop_id ?? 1;
@@ -106,9 +114,9 @@ class TravelTripController extends Controller
      */
     public function store(Request $request)
     {
-        if (!auth()->user()->isSuperAdmin() && !auth()->user()->isAdmin()) {
+        if (!$this->canManageTrips()) {
             return redirect()->route('travel.trips.index')
-                ->with('error', __('Unauthorized action. Only Admin can create new trips or bus schedules.'));
+                ->with('error', __('Unauthorized action. Only Admin or Supervisor can create new trips or bus schedules.'));
         }
 
         $shopId = current_shop_id() ?? auth()->user()->shop_id;
@@ -192,7 +200,7 @@ class TravelTripController extends Controller
         $bookingsBySeat = $trip->confirmedBookings->keyBy('seat_number');
         $bookedSeats = $trip->bookedSeatNumbers();
         $branchBreakdown = $trip->branchBreakdown();
-        $isEmployee = auth()->user()->role === 'employee';
+        $isEmployee = !$this->canManageTrips();
 
         return view('travel.trips.show', compact('trip', 'bookingsBySeat', 'bookedSeats', 'branchBreakdown', 'isEmployee'));
     }
@@ -202,9 +210,9 @@ class TravelTripController extends Controller
      */
     public function edit($id)
     {
-        if (!auth()->user()->isSuperAdmin() && !auth()->user()->isAdmin()) {
+        if (!$this->canManageTrips()) {
             return redirect()->route('travel.trips.index')
-                ->with('error', __('Unauthorized action. Only Admin can edit trip configurations.'));
+                ->with('error', __('Unauthorized action. Only Admin or Supervisor can edit trip configurations.'));
         }
 
         $trip = TravelTrip::forCurrentShop()->findOrFail($id);
@@ -229,9 +237,9 @@ class TravelTripController extends Controller
      */
     public function update(Request $request, $id)
     {
-        if (!auth()->user()->isSuperAdmin() && !auth()->user()->isAdmin()) {
+        if (!$this->canManageTrips()) {
             return redirect()->route('travel.trips.index')
-                ->with('error', __('Unauthorized action. Only Admin can edit trip configurations.'));
+                ->with('error', __('Unauthorized action. Only Admin or Supervisor can edit trip configurations.'));
         }
 
         $trip = TravelTrip::forCurrentShop()->findOrFail($id);
@@ -332,9 +340,9 @@ class TravelTripController extends Controller
      */
     public function destroy($id)
     {
-        if (!auth()->user()->isSuperAdmin() && !auth()->user()->isAdmin()) {
+        if (!$this->canManageTrips()) {
             return redirect()->route('travel.trips.index')
-                ->with('error', __('Unauthorized action. Only Admin can delete trips.'));
+                ->with('error', __('Unauthorized action. Only Admin or Supervisor can delete trips.'));
         }
 
         $trip = TravelTrip::forCurrentShop()->findOrFail($id);

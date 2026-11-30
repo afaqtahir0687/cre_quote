@@ -458,7 +458,7 @@
             </div>
 
             @if(shop_has_module('employees'))
-                @if(auth()->check() && (auth()->user()->isAdmin() || auth()->user()->isSuperAdmin()))
+                @if(auth()->check() && (auth()->user()->isAdmin() || auth()->user()->isSuperAdmin() || auth()->user()->hasPermission('manage_employees')))
                     @php $isEmployeeActive = request()->routeIs('employees.*'); @endphp
                     <div class="menu-item-wrapper">
                         <a href="#menuEmployees" class="sidebar-link sidebar-parent {{ $isEmployeeActive ? 'active' : 'collapsed' }}"

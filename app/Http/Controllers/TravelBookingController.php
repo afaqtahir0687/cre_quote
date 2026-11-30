@@ -19,20 +19,20 @@ class TravelBookingController extends Controller
     }
 
     /**
-     * Check if current user is an admin (super_admin or admin).
+     * Check if current user has permission to view all bookings.
      */
-    private function isAdminUser(): bool
+    private function canViewAllBookings(): bool
     {
         $user = auth()->user();
-        return $user && ($user->isSuperAdmin() || $user->isAdmin());
+        return $user && $user->hasPermission('travel_bookings_view_all');
     }
 
     /**
-     * Scope travel bookings query to the current employee if user is not an admin.
+     * Scope travel bookings query to the current employee if user cannot view all bookings.
      */
     private function applyEmployeeScope($query)
     {
-        if ($this->isAdminUser()) {
+        if ($this->canViewAllBookings()) {
             return $query;
         }
 
@@ -53,15 +53,16 @@ class TravelBookingController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        $isAdmin = $this->isAdminUser();
-        $isEmployee = !$isAdmin;
+        $canViewAll = $this->canViewAllBookings();
+        $isAdmin = $canViewAll;
+        $isEmployee = !$canViewAll;
         $currentEmp = \App\Models\Employee::where('user_id', $user->id)->first();
 
         $query = TravelBooking::forCurrentShop()
             ->with(['trip', 'customer', 'shop', 'employee'])
             ->latest('id');
 
-        // Employees only see their own bookings
+        // Employees only see their own bookings unless granted view_all permission
         $query = $this->applyEmployeeScope($query);
 
         if ($request->filled('trip_id')) {
@@ -154,9 +155,11 @@ class TravelBookingController extends Controller
         $customers = (current_shop_id() ? Customer::where('shop_id', current_shop_id()) : Customer::query())->orderBy('name')->get();
         $employees = \App\Models\Employee::orderBy('name')->get();
         $currentEmployee = \App\Models\Employee::where('user_id', auth()->id())->first();
-        $isAdmin = auth()->user()->isSuperAdmin() || auth()->user()->isAdmin();
+        $canChangePickup = auth()->user()->hasPermission('travel_bookings_change_pickup');
+        $canAssignSalesman = auth()->user()->hasPermission('travel_bookings_assign_salesman');
+        $isAdmin = $canChangePickup || $canAssignSalesman;
 
-        return view('travel.bookings.create', compact('trips', 'selectedTrip', 'selectedSeat', 'customers', 'employees', 'currentEmployee', 'isAdmin'));
+        return view('travel.bookings.create', compact('trips', 'selectedTrip', 'selectedSeat', 'customers', 'employees', 'currentEmployee', 'isAdmin', 'canChangePickup', 'canAssignSalesman'));
     }
 
     /**
@@ -225,17 +228,15 @@ class TravelBookingController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        // Security check: Only Admin can assign/choose employee; employees are locked to their own account
-        $isAdmin = auth()->user()->isSuperAdmin() || auth()->user()->isAdmin();
+        // Security check: salesman assignment & pickup location permissions
+        $canAssignSalesman = auth()->user()->hasPermission('travel_bookings_assign_salesman');
+        $canChangePickup = auth()->user()->hasPermission('travel_bookings_change_pickup');
         $currentEmp = \App\Models\Employee::where('user_id', auth()->id())->first();
 
-        if (!$isAdmin) {
+        if (!$canAssignSalesman) {
             $validated['employee_id'] = $currentEmp?->id;
             $validated['salesman_name'] = $currentEmp?->name ?? auth()->user()->name;
             $validated['salesman_phone'] = $currentEmp?->phone ?? (auth()->user()?->phone ?? null);
-            // Boarding / Pickup office is strictly locked for employees (Admin only can change)
-            $defaultPickupLoc = $currentEmp?->name ?: (auth()->user()?->name ?: (current_shop()?->name ?? 'Office'));
-            $validated['pickup_location'] = $defaultPickupLoc;
         } else {
             if (!empty($validated['employee_id'])) {
                 $assignedEmp = \App\Models\Employee::find($validated['employee_id']);
@@ -248,6 +249,11 @@ class TravelBookingController extends Controller
                 $validated['salesman_name'] = !empty($validated['salesman_name']) ? $validated['salesman_name'] : auth()->user()->name;
                 $validated['salesman_phone'] = !empty($validated['salesman_phone']) ? $validated['salesman_phone'] : (auth()->user()?->phone ?? null);
             }
+        }
+
+        if (!$canChangePickup) {
+            $defaultPickupLoc = $currentEmp?->name ?: (auth()->user()?->name ?: (current_shop()?->name ?? 'Office'));
+            $validated['pickup_location'] = $defaultPickupLoc;
         }
 
         $trip = TravelTrip::forCurrentShop()->findOrFail($validated['travel_trip_id']);
@@ -644,9 +650,11 @@ class TravelBookingController extends Controller
         }
         $employees = \App\Models\Employee::orderBy('name')->get();
 
-        $isAdmin = auth()->user()->isSuperAdmin() || auth()->user()->isAdmin();
+        $canChangePickup = auth()->user()->hasPermission('travel_bookings_change_pickup');
+        $canAssignSalesman = auth()->user()->hasPermission('travel_bookings_assign_salesman');
+        $isAdmin = $canChangePickup || $canAssignSalesman;
 
-        return view('travel.bookings.edit', compact('booking', 'trips', 'employees', 'isAdmin'));
+        return view('travel.bookings.edit', compact('booking', 'trips', 'employees', 'isAdmin', 'canChangePickup', 'canAssignSalesman'));
     }
 
     /**
@@ -698,12 +706,13 @@ class TravelBookingController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $isAdmin = auth()->user()->isSuperAdmin() || auth()->user()->isAdmin();
-        if (!$isAdmin) {
+        $canAssignSalesman = auth()->user()->hasPermission('travel_bookings_assign_salesman');
+        $canChangePickup = auth()->user()->hasPermission('travel_bookings_change_pickup');
+
+        if (!$canAssignSalesman) {
             $validated['employee_id'] = $booking->employee_id;
             $validated['salesman_name'] = $booking->salesman_name;
             $validated['salesman_phone'] = $booking->salesman_phone;
-            $validated['pickup_location'] = $booking->pickup_location;
         } else {
             if (!empty($validated['employee_id'])) {
                 $assignedEmp = \App\Models\Employee::find($validated['employee_id']);
@@ -716,6 +725,15 @@ class TravelBookingController extends Controller
                 $validated['salesman_name'] = !empty($validated['salesman_name']) ? $validated['salesman_name'] : auth()->user()->name;
                 $validated['salesman_phone'] = !empty($validated['salesman_phone']) ? $validated['salesman_phone'] : (auth()->user()?->phone ?? null);
             }
+        }
+
+        if (!$canChangePickup) {
+            $validated['pickup_location'] = $booking->pickup_location;
+        }
+
+        // Security check: Only Supervisor or Admin can cancel a confirmed booking
+        if ($booking->booking_status === 'confirmed' && $validated['booking_status'] === 'cancelled' && !auth()->user()->hasPermission('travel_bookings_cancel')) {
+            $validated['booking_status'] = 'confirmed';
         }
 
         $newSeat = (int) $validated['seat_number'];
@@ -815,6 +833,14 @@ class TravelBookingController extends Controller
      */
     public function cancel($id)
     {
+        if (!auth()->user()->hasPermission('travel_bookings_cancel')) {
+            $msg = __('Unauthorized action. Ticket cancellation is strictly restricted to Supervisor and Admin. / غير مصرح. إلغاء التذاكر محصور بالمشرف والإدارة فقط.');
+            if (request()->ajax() || request()->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 403);
+            }
+            return redirect()->back()->with('error', $msg);
+        }
+
         $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop()->with('trip'))->findOrFail($id);
 
         if ($booking->trip && $booking->trip->isPastTrip()) {
@@ -849,6 +875,10 @@ class TravelBookingController extends Controller
      */
     public function destroy($id)
     {
+        if (!auth()->user()->hasPermission('travel_bookings_delete')) {
+            return redirect()->back()->with('error', __('Unauthorized action. You do not have permission to delete bookings.'));
+        }
+
         $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop()->with('trip'))->findOrFail($id);
 
         if ($booking->trip && $booking->trip->isPastTrip()) {

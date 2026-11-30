@@ -31,7 +31,7 @@ class TravelDailyReportController extends Controller
             return $user->shop_id ? [$user->shop_id] : [];
         }
 
-        if ($user->isAdmin()) {
+        if ($user->hasPermission('travel_daily_report_all')) {
             return $userShop->allBranchAndParentShopIds();
         }
 
@@ -46,7 +46,7 @@ class TravelDailyReportController extends Controller
     {
         $user = auth()->user();
         $allowedShopIds = $this->getAllowedShopIds($user);
-        $isAdmin = $user->isSuperAdmin() || $user->isAdmin();
+        $isAdmin = $user->hasPermission('travel_daily_report_all');
 
         // 1. Resolve Date Range
         $datePreset = $request->get('date_preset', '');

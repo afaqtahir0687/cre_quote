@@ -415,12 +415,19 @@
             <!-- Cancellation Warning or Action -->
             @if($booking->booking_status === 'confirmed')
                 <div class="mt-4 pt-3 border-top text-center">
-                    <form action="{{ route('travel.bookings.cancel', $booking->id) }}" method="POST" id="cancelBookingShowForm">
-                        @csrf
-                        <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm" onclick="confirmCancelBookingShow()">
-                            <i class="fas fa-ban me-1"></i> {{ __('Cancel Booking & Release Seat #:seat', ['seat' => $booking->seat_number]) }}
-                        </button>
-                    </form>
+                    @if(auth()->user()->hasPermission('travel_bookings_cancel'))
+                        <form action="{{ route('travel.bookings.cancel', $booking->id) }}" method="POST" id="cancelBookingShowForm">
+                            @csrf
+                            <button type="button" class="btn btn-outline-danger btn-sm w-100 shadow-sm" onclick="confirmCancelBookingShow()">
+                                <i class="fas fa-ban me-1"></i> {{ __('Cancel Booking & Release Seat #:seat', ['seat' => $booking->seat_number]) }}
+                            </button>
+                        </form>
+                    @else
+                        <div class="p-2 rounded bg-light border text-muted extra-small">
+                            <i class="fas fa-lock text-warning me-1"></i>
+                            {{ __('Seat cancellation is locked. Only Admin or Supervisor can cancel confirmed bookings.') }}
+                        </div>
+                    @endif
                 </div>
             @endif
         </x-card>

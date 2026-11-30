@@ -95,7 +95,7 @@
 
 @section('content')
 @php
-    $isAdmin = $isAdmin ?? (auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->isAdmin()));
+    $isAdmin = $isAdmin ?? (auth()->check() && auth()->user()->isTravelAdminOrSupervisor());
 @endphp
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div class="d-flex align-items-center">
@@ -113,6 +113,10 @@
         </a>
     </div>
 </div>
+
+@php
+    $currentEmployee = $currentEmployee ?? null;
+@endphp
 
 <form action="{{ route('travel.bookings.store') }}" method="POST" id="seatBookingForm">
     @csrf
@@ -286,7 +290,7 @@
                 <div class="border rounded-4 p-3 bg-light" style="border: 2px solid #E2E8F0 !important;">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="fw-bold text-dark small"><i class="fas fa-bus text-primary me-1"></i> {{ __('Bus Seat Layout') }}</span>
-                        <div class="d-flex gap-1 flex-wrap">
+                        <div class="d-flex gap-1 flex-wrap" id="busLayoutLegend" style="{{ ($selectedTrip && !$trips->isEmpty()) ? '' : 'display: none !important;' }}">
                             <span class="badge bg-light text-dark border extra-small"><i class="fas fa-chair me-1 text-primary"></i> {{ __('Available') }}</span>
                             <span class="badge bg-primary text-white extra-small"><i class="fas fa-check-circle me-1"></i> {{ __('Selected') }}</span>
                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle extra-small"><i class="fas fa-lock me-1"></i> {{ __('Booked') }}</span>
@@ -297,7 +301,7 @@
                     <div id="liveSeatAlertContainer" class="mb-2" style="display: none;"></div>
 
                     <!-- Bus Cabin Header with Live Sync Status -->
-                    <div class="p-2 mb-3 rounded-3 d-flex justify-content-between align-items-center text-white" style="background: linear-gradient(135deg, #1E293B, #0F172A);">
+                    <div id="busCabinHeader" class="p-2 mb-3 rounded-3 d-flex justify-content-between align-items-center text-white" style="background: linear-gradient(135deg, #1E293B, #0F172A); {{ ($selectedTrip && !$trips->isEmpty()) ? '' : 'display: none !important;' }}">
                         <div class="d-flex align-items-center gap-2 small fw-bold">
                             <i class="fas fa-circle-notch fa-spin text-info"></i>
                             <span>{{ __('Driver Cabin') }}</span>
@@ -313,10 +317,38 @@
 
                     <!-- Interactive Seat Buttons Container (populated dynamically) -->
                     <div id="interactiveSeatsContainer" class="d-flex flex-column gap-2">
-                        <div class="text-center py-4 text-muted">
-                            <i class="fas fa-spinner fa-spin fa-2x mb-2 text-primary"></i>
-                            <div class="small fw-semibold">{{ __('Loading bus seat layout...') }}</div>
-                        </div>
+                        @if(!$selectedTrip || $trips->isEmpty())
+                            <!-- Polished Empty State when no trip is active/available -->
+                            <div class="text-center py-5 px-3 rounded-4 bg-white border my-1 shadow-xs" style="border: 2px dashed #CBD5E1 !important;">
+                                <div class="mb-3 d-inline-flex align-items-center justify-content-center rounded-circle" style="width: 76px; height: 76px; background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%); border: 2px solid #93C5FD; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);">
+                                    <i class="fas fa-bus text-primary" style="font-size: 2rem;"></i>
+                                </div>
+                                <h6 class="fw-bold text-dark mb-1">
+                                    {{ __('No Active Bus Trip Available') }}
+                                </h6>
+                                <div class="text-muted small fw-semibold mb-2" dir="rtl">
+                                    لا توجد رحلات حافلات نشطة متاحة حالياً
+                                </div>
+                                <p class="text-secondary small mb-3 mx-auto" style="max-width: 360px; line-height: 1.5;">
+                                    {{ __('There are no scheduled bus departures currently active. You can clear the date filter or schedule a new trip.') }}
+                                </p>
+                                <div class="d-flex flex-wrap justify-content-center gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-primary px-3 rounded-pill fw-semibold" onclick="document.getElementById('clearTripDateFilterBtn')?.click()">
+                                        <i class="fas fa-calendar-check me-1"></i> {{ __('All Dates') }} / {{ __('جميع التواريخ') }}
+                                    </button>
+                                    @if(auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->isAdmin() || auth()->user()->hasPermission('travel_trips_manage')))
+                                    <a href="{{ route('travel.trips.create') }}" class="btn btn-sm btn-primary px-3 rounded-pill fw-semibold shadow-xs">
+                                        <i class="fas fa-plus-circle me-1"></i> {{ __('Schedule Trip') }} / {{ __('جدولة رحلة') }}
+                                    </a>
+                                    @endif
+                                </div>
+                            </div>
+                        @else
+                            <div class="text-center py-4 text-muted">
+                                <i class="fas fa-spinner fa-spin fa-2x mb-2 text-primary"></i>
+                                <div class="small fw-semibold">{{ __('Loading bus seat layout...') }}</div>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </x-card>
@@ -361,16 +393,16 @@
 
                     <div class="col-md-6">
                         @php
-                            $isAdmin = auth()->user()->isSuperAdmin() || auth()->user()->isAdmin();
-                            $defaultPickupLocation = $currentEmployee?->name 
+                            $canChangePickup = $canChangePickup ?? (auth()->check() && auth()->user()->hasPermission('travel_bookings_change_pickup'));
+                            $defaultPickupLocation = ($currentEmployee ?? null)?->name 
                                 ?: (auth()->user()?->employee?->name 
                                 ?: (auth()->user()?->name 
                                 ?: (current_shop()?->name ?? 'Office')));
                         @endphp
                         <label class="form-label fw-bold text-dark d-flex justify-content-between align-items-center">
                             <span>{{ __('Pickup / Boarding Office Location (موقع الركوب)') }}</span>
-                            @if(!$isAdmin)
-                                <span class="badge bg-light text-muted border extra-small" title="{{ __('Locked: Only Admin can change boarding location') }}">
+                            @if(!$canChangePickup)
+                                <span class="badge bg-light text-muted border extra-small" title="{{ __('Locked: Only authorized staff can change boarding location') }}">
                                     <i class="fas fa-lock text-warning me-1"></i>{{ __('Locked') }}
                                 </span>
                             @endif
@@ -381,11 +413,11 @@
                                class="form-control @error('pickup_location') is-invalid @enderror" 
                                placeholder="{{ __('Main Office, Batha, Villa 12, Nesto') }}" 
                                value="{{ old('pickup_location', $defaultPickupLocation) }}"
-                               @if(!$isAdmin) readonly style="background-color: #f8fafc; cursor: not-allowed;" title="{{ __('Only Admin can change boarding location') }}" @endif>
+                               @if(!$canChangePickup) readonly style="background-color: #f8fafc; cursor: not-allowed;" title="{{ __('Only authorized staff can change boarding location') }}" @endif>
                         @error('pickup_location') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                        @if(!$isAdmin)
+                        @if(!$canChangePickup)
                             <div class="form-text extra-small text-muted">
-                                <i class="fas fa-lock me-1 text-secondary"></i>{{ __('Locked: Boarding office is assigned automatically. Only Admin can edit.') }}
+                                <i class="fas fa-lock me-1 text-secondary"></i>{{ __('Locked: Boarding office is assigned automatically. Only authorized staff can edit.') }}
                             </div>
                         @endif
                     </div>
@@ -729,7 +761,7 @@
                     </div>
                 @endif
 
-                @if(auth()->user()->isSuperAdmin() || auth()->user()->isAdmin())
+                @if(auth()->check() && auth()->user()->hasPermission('travel_bookings_assign_salesman'))
                 <div class="row g-2 mb-3">
                     <div class="col-md-12">
                         <label class="form-label fw-bold text-dark small">{{ __('Assign Employee / Agent (مسؤول الحجز)') }}</label>
@@ -1006,8 +1038,83 @@
         }
     }
 
+    function renderBusEmptyState(opts = {}) {
+        const container = document.getElementById('interactiveSeatsContainer');
+        const cabinHeader = document.getElementById('busCabinHeader');
+        const legend = document.getElementById('busLayoutLegend');
+        const scheduleCard = document.getElementById('tripScheduleCard');
+        const submitBtn = document.getElementById('submitBookingBtn');
+        const seatDisplay = document.getElementById('selectedSeatDisplay');
+        const clearBtn = document.getElementById('clearSeatsBtn');
+        const confirmedBadge = document.getElementById('seatConfirmedBadge');
+
+        if (cabinHeader) cabinHeader.style.setProperty('display', 'none', 'important');
+        if (legend) legend.style.setProperty('display', 'none', 'important');
+        if (scheduleCard) scheduleCard.style.display = 'none';
+        if (clearBtn) clearBtn.style.display = 'none';
+        if (confirmedBadge) confirmedBadge.style.display = 'none';
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.title = '{{ __("No active bus trip selected") }}';
+        }
+        if (seatDisplay) {
+            seatDisplay.innerHTML = `<span class="text-muted fs-6"><i class="fas fa-info-circle me-1"></i>{{ __("No trip selected") }}</span>`;
+        }
+
+        const isDateFilter = (opts.type === 'no_trips_for_date');
+        const dateStr = opts.date || '';
+
+        const title = isDateFilter 
+            ? '{{ __("No Trips Scheduled For This Date") }}' 
+            : '{{ __("No Active Bus Trip Available") }}';
+        const titleAr = isDateFilter
+            ? 'لا توجد رحلات مجدولة في هذا التاريخ'
+            : 'لا توجد رحلات حافلات نشطة حالياً';
+        const desc = isDateFilter
+            ? `{{ __('No bus departures scheduled for') }} <strong>${dateStr}</strong>. {{ __('Click below to view upcoming trips across all dates or schedule a new trip.') }}`
+            : '{{ __('There are no scheduled bus departures currently active. You can clear the date filter or schedule a new trip.') }}';
+        const iconClass = isDateFilter ? 'fa-calendar-times text-warning' : 'fa-bus-alt text-primary';
+        const iconBg = isDateFilter 
+            ? 'background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%); border: 2px solid #FCD34D;' 
+            : 'background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%); border: 2px solid #93C5FD;';
+
+        const canManageTrips = {{ (auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->isAdmin() || auth()->user()->hasPermission('travel_trips_manage'))) ? 'true' : 'false' }};
+        const scheduleTripUrl = `{{ route('travel.trips.create') }}`;
+
+        if (container) {
+            container.innerHTML = `
+                <div class="text-center py-5 px-3 rounded-4 bg-white border my-1 shadow-xs" style="border: 2px dashed #CBD5E1 !important;">
+                    <div class="mb-3 d-inline-flex align-items-center justify-content-center rounded-circle" style="width: 76px; height: 76px; ${iconBg} box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
+                        <i class="fas ${iconClass}" style="font-size: 2rem;"></i>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-1">${title}</h6>
+                    <div class="text-muted small fw-semibold mb-2" dir="rtl">${titleAr}</div>
+                    <p class="text-secondary small mb-3 mx-auto" style="max-width: 380px; line-height: 1.5;">${desc}</p>
+                    <div class="d-flex flex-wrap justify-content-center gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary px-3 rounded-pill fw-semibold" onclick="document.getElementById('clearTripDateFilterBtn')?.click()">
+                            <i class="fas fa-calendar-check me-1"></i> {{ __('All Dates') }} / {{ __('جميع التواريخ') }}
+                        </button>
+                        ${canManageTrips ? `
+                        <a href="${scheduleTripUrl}" class="btn btn-sm btn-primary px-3 rounded-pill fw-semibold shadow-xs">
+                            <i class="fas fa-plus-circle me-1"></i> {{ __('Schedule Trip') }} / {{ __('جدولة رحلة') }}
+                        </a>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+    }
+
     function onTripSelectChanged(tripId) {
-        if (!tripId) return;
+        if (!tripId) {
+            currentPollingTripId = null;
+            if (liveSyncInterval) {
+                clearInterval(liveSyncInterval);
+                liveSyncInterval = null;
+            }
+            renderBusEmptyState({ type: 'no_trip_selected' });
+            return;
+        }
         const select = document.getElementById('tripSelect');
         const opt = select ? select.querySelector(`option[value="${tripId}"]`) : null;
         if (opt && (opt.disabled || opt.dataset.isPast === '1')) {
@@ -1020,6 +1127,7 @@
                 }
                 tripId = firstActive.value;
             } else {
+                renderBusEmptyState({ type: 'no_trip_selected' });
                 return;
             }
         }
@@ -1029,6 +1137,12 @@
         updateSelectedSeatsUI();
         const alertBox = document.getElementById('liveSeatAlertContainer');
         if (alertBox) alertBox.style.display = 'none';
+
+        const cabinHeader = document.getElementById('busCabinHeader');
+        const legend = document.getElementById('busLayoutLegend');
+        if (cabinHeader) cabinHeader.style.setProperty('display', 'flex', 'important');
+        if (legend) legend.style.setProperty('display', 'flex', 'important');
+
         updateTripScheduleBanner(tripId);
         fetchTripSeats(tripId);
     }
@@ -1125,7 +1239,7 @@
         Array.from(select.options).forEach(function(opt) {
             const optDate = opt.dataset.departureDate || '';
             const isPast = (opt.dataset.isPast === '1' || opt.disabled);
-            const matches = (!targetDate || optDate === targetDate) && !isPast;
+            const matches = (!targetDate || optDate === targetDate) && !isPast && opt.value !== '';
             if (matches) {
                 matchCount++;
                 if (!matchingTripId) matchingTripId = opt.value;
@@ -1135,17 +1249,30 @@
         if (targetDate && matchCount === 0) {
             if (alertBox) alertBox.style.display = 'block';
             if (badge) badge.textContent = `0 / ${total} {{ __('Trips') }}`;
+            select.value = '';
+            if (select._filterControl) {
+                select._filterControl.syncFromSelect();
+            }
+            renderBusEmptyState({ type: 'no_trips_for_date', date: targetDate });
         } else {
             if (alertBox) alertBox.style.display = 'none';
             if (badge) {
                 badge.textContent = targetDate ? `${matchCount} / ${total} {{ __('Trips on Date') }}` : `${total} {{ __('Available Trips') }}`;
             }
-            if (matchingTripId && select.value !== matchingTripId) {
-                select.value = matchingTripId;
+            if (matchingTripId) {
+                if (select.value !== matchingTripId) {
+                    select.value = matchingTripId;
+                    if (select._filterControl) {
+                        select._filterControl.syncFromSelect();
+                    }
+                }
+                onTripSelectChanged(matchingTripId);
+            } else if (matchCount === 0 || total === 0) {
+                select.value = '';
                 if (select._filterControl) {
                     select._filterControl.syncFromSelect();
                 }
-                onTripSelectChanged(matchingTripId);
+                renderBusEmptyState({ type: 'no_trip_selected' });
             }
         }
 
@@ -1159,7 +1286,16 @@
     }
 
     function fetchTripSeats(tripId) {
+        if (!tripId) {
+            renderBusEmptyState({ type: 'no_trip_selected' });
+            return;
+        }
         currentPollingTripId = tripId;
+        const cabinHeader = document.getElementById('busCabinHeader');
+        const legend = document.getElementById('busLayoutLegend');
+        if (cabinHeader) cabinHeader.style.setProperty('display', 'flex', 'important');
+        if (legend) legend.style.setProperty('display', 'flex', 'important');
+
         const container = document.getElementById('interactiveSeatsContainer');
         if (container && (!currentTripData || currentTripData.trip_id != tripId)) {
             container.innerHTML = `
@@ -1980,6 +2116,8 @@
         if (initialTripId) {
             updateTripScheduleBanner(initialTripId);
             fetchTripSeats(initialTripId);
+        } else {
+            renderBusEmptyState({ type: 'no_trip_selected' });
         }
     });
 

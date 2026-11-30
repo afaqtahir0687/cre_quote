@@ -470,7 +470,7 @@
                                     </li>
                                 @endif
                                 <li><hr class="dropdown-divider"></li>
-                                @if($booking->booking_status === 'confirmed' && !$isBookingTripPast)
+                                @if($booking->booking_status === 'confirmed' && !$isBookingTripPast && auth()->user()->hasPermission('travel_bookings_cancel'))
                                     <li>
                                         <form action="{{ route('travel.bookings.cancel', $booking->id) }}" method="POST" class="cancel-seat-form"
                                               data-seat="{{ $booking->seat_number }}"
@@ -483,15 +483,17 @@
                                         </form>
                                     </li>
                                 @endif
-                                <li>
-                                    <form action="{{ route('travel.bookings.destroy', $booking->id) }}" method="POST" class="delete-form" data-confirm="{{ __('Are you sure you want to delete this booking record?') }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="dropdown-item text-muted">
-                                            <i class="fas fa-trash-alt me-2"></i> {{ __('Delete Record') }}
-                                        </button>
-                                    </form>
-                                </li>
+                                @if(auth()->user()->hasPermission('travel_bookings_delete'))
+                                    <li>
+                                        <form action="{{ route('travel.bookings.destroy', $booking->id) }}" method="POST" class="delete-form" data-confirm="{{ __('Are you sure you want to delete this booking record?') }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="dropdown-item text-muted">
+                                                <i class="fas fa-trash-alt me-2"></i> {{ __('Delete Record') }}
+                                            </button>
+                                        </form>
+                                    </li>
+                                @endif
                             </ul>
                         </div>
                     </td>

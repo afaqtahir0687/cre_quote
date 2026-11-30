@@ -7,12 +7,23 @@ use Illuminate\Http\Request;
 
 class EmployeeController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            $user = auth()->user();
+            if ($user && ($user->isSuperAdmin() || $user->isAdmin() || $user->hasPermission('manage_employees'))) {
+                return $next($request);
+            }
+            return redirect()->route('dashboard')->with('error', __('You do not have permission to manage staff and employees.'));
+        });
+    }
+
     /**
      * Display a listing of the resource.
      */
     public function index(\Illuminate\Http\Request $request)
     {
-        $query = Employee::latest('id');
+        $query = Employee::with('user')->latest('id');
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -31,7 +42,11 @@ class EmployeeController extends Controller
      */
     public function create()
     {
-        return view('admin.employees.create');
+        $availablePermissions = \App\Models\User::availablePermissions();
+        $defaultSupervisorPerms = \App\Models\User::defaultSupervisorPermissions();
+        $defaultEmployeePerms = \App\Models\User::defaultEmployeePermissions();
+
+        return view('admin.employees.create', compact('availablePermissions', 'defaultSupervisorPerms', 'defaultEmployeePerms'));
     }
 
     /**
@@ -44,18 +59,29 @@ class EmployeeController extends Controller
             'designation' => 'required|string|max:255',
             'username' => 'required|string|unique:users,username',
             'password' => 'required|string|min:6',
+            'permissions' => 'nullable|array',
+            'permissions.*' => 'string',
         ]);
 
         $shopId = current_shop_id();
 
-        // Create user with employee role
+        $des = mb_strtolower(trim($validated['designation']));
+        $isSupervisor = str_contains($des, 'supervisor') || str_contains($des, 'مشرف');
+        $userRole = $isSupervisor ? 'supervisor' : 'employee';
+
+        $submittedPermissions = $request->has('permissions') 
+            ? (array) $request->input('permissions') 
+            : ($isSupervisor ? \App\Models\User::defaultSupervisorPermissions() : \App\Models\User::defaultEmployeePermissions());
+
+        // Create user with employee or supervisor role and permissions
         $user = \App\Models\User::create([
             'name' => $validated['name'],
             'email' => $validated['username'] . '@example.com', // Auto-generate email from username
             'username' => $validated['username'],
             'password' => bcrypt($validated['password']),
-            'role' => 'employee',
+            'role' => $userRole,
             'shop_id' => $shopId,
+            'permissions' => $submittedPermissions,
         ]);
 
         // Create employee linked to user
@@ -64,7 +90,7 @@ class EmployeeController extends Controller
         Employee::create($validated);
 
         return redirect()->route('employees.index')
-            ->with('success', 'Employee created successfully.');
+            ->with('success', __('Employee created successfully with customized permissions.'));
     }
 
     /**
@@ -81,7 +107,19 @@ class EmployeeController extends Controller
     public function edit(Employee $employee)
     {
         $employee->load('user');
-        return view('admin.employees.edit', compact('employee'));
+
+        // Security check: only super_admin or admin can edit an admin account
+        if ($employee->user && ($employee->user->isSuperAdmin() || $employee->user->isAdmin()) && !auth()->user()->isAdmin() && !auth()->user()->isSuperAdmin()) {
+            return redirect()->route('employees.index')
+                ->with('error', __('Supervisors cannot modify Admin accounts.'));
+        }
+
+        $availablePermissions = \App\Models\User::availablePermissions();
+        $defaultSupervisorPerms = \App\Models\User::defaultSupervisorPermissions();
+        $defaultEmployeePerms = \App\Models\User::defaultEmployeePermissions();
+        $userPermissions = $employee->user ? ($employee->user->permissions ?? ($employee->user->isSupervisor() ? $defaultSupervisorPerms : $defaultEmployeePerms)) : $defaultEmployeePerms;
+
+        return view('admin.employees.edit', compact('employee', 'availablePermissions', 'defaultSupervisorPerms', 'defaultEmployeePerms', 'userPermissions'));
     }
 
     /**
@@ -94,13 +132,29 @@ class EmployeeController extends Controller
             'designation' => 'required|string|max:255',
             'username' => 'required|string|unique:users,username,' . ($employee->user_id ?? 'NULL'),
             'password' => 'nullable|string|min:6',
+            'permissions' => 'nullable|array',
+            'permissions.*' => 'string',
         ]);
 
+        // Security check: only super_admin or admin can edit an admin account
+        if ($employee->user && ($employee->user->isSuperAdmin() || $employee->user->isAdmin()) && !auth()->user()->isAdmin() && !auth()->user()->isSuperAdmin()) {
+            return redirect()->route('employees.index')
+                ->with('error', __('Supervisors cannot modify Admin accounts.'));
+        }
+
         // Update or create user
+        $des = mb_strtolower(trim($validated['designation']));
+        $isSupervisor = str_contains($des, 'supervisor') || str_contains($des, 'مشرف');
+        $userRole = $isSupervisor ? 'supervisor' : 'employee';
+
+        $submittedPermissions = (array) $request->input('permissions', []);
+
         $userData = [
             'name' => $validated['name'],
             'username' => $validated['username'],
             'email' => $validated['username'] . '@example.com', // Auto-generate email from username
+            'role' => $userRole,
+            'permissions' => $submittedPermissions,
         ];
         
         if (!empty($validated['password'])) {
@@ -110,7 +164,6 @@ class EmployeeController extends Controller
         if ($employee->user) {
             $employee->user->update($userData);
         } else {
-            $userData['role'] = 'employee';
             $user = \App\Models\User::create($userData);
             $employee->update(['user_id' => $user->id]);
         }
@@ -122,7 +175,7 @@ class EmployeeController extends Controller
         ]);
 
         return redirect()->route('employees.index')
-            ->with('success', 'Employee updated successfully.');
+            ->with('success', __('Employee profile and permissions updated successfully.'));
     }
 
     /**
@@ -130,8 +183,16 @@ class EmployeeController extends Controller
      */
     public function destroy(Employee $employee)
     {
+        if ($employee->user && ($employee->user->isSuperAdmin() || $employee->user->isAdmin())) {
+            return redirect()->route('employees.index')
+                ->with('error', __('Cannot delete an Admin account.'));
+        }
+
         $name = $employee->name;
         
+        if ($employee->user) {
+            $employee->user->delete();
+        }
         $employee->delete();
 
         \App\Models\SystemLog::create([

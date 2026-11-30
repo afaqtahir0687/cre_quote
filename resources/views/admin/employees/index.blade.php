@@ -40,7 +40,23 @@
                 </div>
             </td>
             <td class="text-muted">{{ $employee->user->username ?? 'N/A' }}</td>
-            <td class="text-muted">{{ tdb($employee->designation) }}</td>
+            <td>
+                @php
+                    $isSup = $employee->user?->isSupervisor();
+                    $permCount = is_array($employee->user?->permissions) ? count($employee->user->permissions) : ($isSup ? 11 : 4);
+                @endphp
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="fw-medium text-dark">{{ tdb($employee->designation) }}</span>
+                    @if($isSup)
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle extra-small px-2 py-0.5">
+                            <i class="fas fa-crown me-1 text-warning"></i>{{ __('Supervisor') }}
+                        </span>
+                    @endif
+                </div>
+                <div class="extra-small text-muted mt-0.5">
+                    <i class="fas fa-shield-alt text-info me-1"></i>{{ $permCount }} {{ __('permissions') }}
+                </div>
+            </td>
             <td class="text-end pe-4">
                 <div class="dropdown">
                     <button class="btn btn-light btn-sm rounded-circle" type="button" data-bs-toggle="dropdown">

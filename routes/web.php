@@ -103,7 +103,7 @@ Auth::routes();
 Route::group(['middleware' => 'auth'], function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     
-    Route::resource('employees', EmployeeController::class)->middleware('admin');
+    Route::resource('employees', EmployeeController::class);
     
     // Daily Office Expenses Management (Multi-Shop & Office-Scoped)
     Route::get('expenses/export-pdf', [ExpenseController::class, 'exportPdf'])->name('expenses.pdf');

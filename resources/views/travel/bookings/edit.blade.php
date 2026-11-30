@@ -81,7 +81,7 @@
 
 @section('content')
 @php
-    $isAdmin = $isAdmin ?? (auth()->check() && (auth()->user()->isSuperAdmin() || auth()->user()->isAdmin()));
+    $isAdmin = $isAdmin ?? (auth()->check() && auth()->user()->isTravelAdminOrSupervisor());
 @endphp
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div class="d-flex align-items-center">
@@ -183,12 +183,12 @@
 
                     <div class="col-md-6">
                         @php
-                            $isAdmin = auth()->user()->isSuperAdmin() || auth()->user()->isAdmin();
+                            $canChangePickup = $canChangePickup ?? (auth()->check() && auth()->user()->hasPermission('travel_bookings_change_pickup'));
                         @endphp
                         <label class="form-label fw-bold text-dark d-flex justify-content-between align-items-center">
                             <span>{{ __('Pickup / Boarding Office Location (موقع الركوب)') }}</span>
-                            @if(!$isAdmin)
-                                <span class="badge bg-light text-muted border extra-small" title="{{ __('Locked: Only Admin can change boarding location') }}">
+                            @if(!$canChangePickup)
+                                <span class="badge bg-light text-muted border extra-small" title="{{ __('Locked: Only authorized staff can change boarding location') }}">
                                     <i class="fas fa-lock text-warning me-1"></i>{{ __('Locked') }}
                                 </span>
                             @endif
@@ -198,11 +198,11 @@
                                class="form-control @error('pickup_location') is-invalid @enderror" 
                                value="{{ old('pickup_location', $booking->pickup_location ?: $booking->shop?->name) }}" 
                                placeholder="Office, Batha, Villa 12, Nesto"
-                               @if(!$isAdmin) readonly style="background-color: #f8fafc; cursor: not-allowed;" title="{{ __('Only Admin can change boarding location') }}" @endif>
+                               @if(!$canChangePickup) readonly style="background-color: #f8fafc; cursor: not-allowed;" title="{{ __('Only authorized staff can change boarding location') }}" @endif>
                         @error('pickup_location') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                        @if(!$isAdmin)
+                        @if(!$canChangePickup)
                             <div class="form-text extra-small text-muted">
-                                <i class="fas fa-lock me-1 text-secondary"></i>{{ __('Boarding location is locked. Only Admin can edit.') }}
+                                <i class="fas fa-lock me-1 text-secondary"></i>{{ __('Boarding location is locked. Only authorized staff can edit.') }}
                             </div>
                         @endif
                     </div>
@@ -253,14 +253,27 @@
 
                     <div class="col-md-6">
                         <label class="form-label fw-bold text-dark">{{ __('Booking Status *') }}</label>
-                        <select name="booking_status" class="form-select @error('booking_status') is-invalid @enderror" required>
-                            <option value="confirmed" {{ old('booking_status', $booking->booking_status) === 'confirmed' ? 'selected' : '' }}>{{ __('Confirmed (Active Seat Lock)') }}</option>
-                            <option value="cancelled" {{ old('booking_status', $booking->booking_status) === 'cancelled' ? 'selected' : '' }}>{{ __('Cancelled (Frees Seat)') }}</option>
-                        </select>
+                        @if(auth()->user()->hasPermission('travel_bookings_cancel'))
+                            <select name="booking_status" class="form-select @error('booking_status') is-invalid @enderror" required>
+                                <option value="confirmed" {{ old('booking_status', $booking->booking_status) === 'confirmed' ? 'selected' : '' }}>{{ __('Confirmed (Active Seat Lock)') }}</option>
+                                <option value="cancelled" {{ old('booking_status', $booking->booking_status) === 'cancelled' ? 'selected' : '' }}>{{ __('Cancelled (Frees Seat)') }}</option>
+                            </select>
+                        @else
+                            <input type="hidden" name="booking_status" value="{{ $booking->booking_status }}">
+                            <div class="form-control bg-light text-muted d-flex align-items-center justify-content-between">
+                                <span class="fw-bold {{ $booking->booking_status === 'confirmed' ? 'text-success' : 'text-danger' }}">
+                                    {{ $booking->booking_status === 'confirmed' ? __('Confirmed (Active Seat Lock)') : __('Cancelled') }}
+                                </span>
+                                <span class="badge bg-light text-secondary border extra-small" title="{{ __('Only Admin or Supervisor can cancel') }}">
+                                    <i class="fas fa-lock text-warning me-1"></i>{{ __('Locked') }}
+                                </span>
+                            </div>
+                            <small class="text-muted extra-small"><i class="fas fa-lock me-1 text-secondary"></i>{{ __('Cancellation is restricted to Supervisor & Admin.') }}</small>
+                        @endif
                         @error('booking_status') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
 
-                    @if(auth()->user()->isSuperAdmin() || auth()->user()->isAdmin())
+                    @if(auth()->user()->hasPermission('travel_bookings_assign_salesman'))
                         <div class="col-md-6">
                             <label class="form-label fw-bold text-dark"><i class="fas fa-user-tag text-primary me-1"></i> {{ __('Assign Employee / Agent (مسؤول الحجز)') }}</label>
                             <select name="employee_id" id="editEmployeeSelect" class="form-select @error('employee_id') is-invalid @enderror" onchange="onEditEmployeeChanged(this)">

@@ -75,7 +75,7 @@ class LoginController extends Controller
         $login = $request->input('login');
         $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
         
-        if ($field === 'email' && $user->role === 'employee') {
+        if ($field === 'email' && ($user->role === 'employee' || $user->role === 'supervisor')) {
             auth()->logout();
             return redirect()->route('login')
                 ->with('error', 'Employees can only login with username, not email.');
