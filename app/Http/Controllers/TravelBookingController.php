@@ -596,11 +596,11 @@ class TravelBookingController extends Controller
 
         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8',
-            'format' => [210, 99], // 1/3 of A4 (297mm / 3 = 99mm)
-            'margin_left' => 3,
-            'margin_right' => 3,
-            'margin_top' => 2,
-            'margin_bottom' => 2,
+            'format' => 'A4', // A4 Portrait (1 ticket at top of A4 sheet)
+            'margin_left' => 6,
+            'margin_right' => 6,
+            'margin_top' => 5,
+            'margin_bottom' => 5,
             'default_font' => 'amiri',
             'autoScriptToLang' => true,
             'autoLangToFont' => true,
