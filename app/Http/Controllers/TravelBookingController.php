@@ -657,7 +657,7 @@ class TravelBookingController extends Controller
             'format' => 'A4', // A4 Portrait (1 ticket at top of A4 sheet)
             'margin_left' => 6,
             'margin_right' => 6,
-            'margin_top' => 24,
+            'margin_top' => 14,
             'margin_bottom' => 5,
             'default_font' => 'amiri',
             'autoScriptToLang' => true,

@@ -342,7 +342,7 @@
 
             body {
                 background: #FFFFFF !important;
-                padding: 22mm 0 0 0 !important;
+                padding: 10mm 0 0 0 !important;
                 margin: 0 !important;
                 color: #000000 !important;
                 width: 100% !important;
