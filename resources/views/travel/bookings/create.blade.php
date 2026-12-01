@@ -526,7 +526,7 @@
                         <div class="row g-3 align-items-center">
                             <div class="col-md-6">
                                 <label class="form-label fw-bold text-dark small mb-1">{{ __('Travel Direction (اتجاه السفر)') }}</label>
-                                <select name="one_way_direction" id="oneWayDirectionSelect" class="form-select form-select-sm" onchange="onOneWayDirectionChanged(this.value)">
+                                <select name="one_way_direction" id="oneWayDirectionSelect" class="form-select" onchange="onOneWayDirectionChanged(this.value)">
                                     <option value="outbound" {{ old('one_way_direction', 'outbound') === 'outbound' ? 'selected' : '' }} id="dirOutboundOption">
                                         {{ __('Outbound (ذهاب): Departure → Destination') }}
                                     </option>
@@ -536,10 +536,10 @@
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <span class="badge bg-info text-white extra-small mb-1 d-block w-auto"><i class="fas fa-tag me-1"></i>{{ __('One-Way Ticket Rate') }}</span>
-                                <span class="extra-small text-muted" id="oneWayFareNotice">
+                                <span class="badge bg-info text-white extra-small mb-1 d-inline-block"><i class="fas fa-tag me-1"></i>{{ __('One-Way Ticket Rate') }}</span>
+                                <div class="extra-small text-muted" id="oneWayFareNotice">
                                     {{ __('One-way ticket rate is applied automatically.') }}
-                                </span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -556,20 +556,20 @@
                         sort($stayDayOptions);
                     @endphp
                     <div id="stayDurationSection" class="mt-3 p-3 rounded-3 border" style="background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%); border-color: #93c5fd !important; {{ $jType === 'one_way' ? 'display: none;' : '' }}">
-                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                            <label class="form-label fw-bold text-dark small mb-0 d-flex align-items-center gap-1">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom border-primary-subtle">
+                            <span class="fw-bold text-dark small d-flex align-items-center gap-2">
                                 <i class="fas fa-calendar-plus text-primary"></i> {{ __('Passenger Stay Duration & Extra Days (مدة الإقامة والأيام الإضافية)') }}
-                            </label>
+                            </span>
                             <span class="badge bg-primary text-white extra-small px-2 py-1" id="stayDurationSummaryBadge">
                                 {{ $initStayDays }} {{ __('Days') }}{{ $initExtraDays > 0 ? ' (+' . $initExtraDays . ' ' . __('Extra') . ')' : ' (' . __('Trip Default') . ')' }}
                             </span>
                         </div>
                         <div class="row g-3 align-items-end">
                             <div class="col-md-4">
-                                <label class="form-label fw-bold text-dark extra-small mb-1">
-                                    <i class="fas fa-list-ol text-primary me-1"></i>{{ __('Select Stay Days (عدد الأيام) *') }}
+                                <label class="form-label fw-bold text-dark small mb-1 text-nowrap">
+                                    <i class="fas fa-list-ol text-primary me-1"></i>{{ __('Stay Days') }} *
                                 </label>
-                                <select name="stay_days" id="stayDaysSelect" class="form-select form-select-sm fw-bold" onchange="onStayDaysDropdownChanged(this.value)">
+                                <select name="stay_days" id="stayDaysSelect" class="form-select fw-bold" onchange="onStayDaysDropdownChanged(this.value)">
                                     @foreach($stayDayOptions as $dOpt)
                                         <option value="{{ $dOpt }}" {{ $initStayDays === $dOpt ? 'selected' : '' }}>
                                             @if($dOpt === $baseTripDays)
@@ -584,40 +584,40 @@
                                 </select>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label fw-bold text-dark extra-small mb-1">
-                                    <i class="fas fa-plus-circle text-success me-1"></i>{{ __('Extra Days (أيام إضافية)') }}
+                                <label class="form-label fw-bold text-dark small mb-1 text-nowrap">
+                                    <i class="fas fa-plus-circle text-success me-1"></i>{{ __('Extra Days') }}
                                 </label>
-                                <div class="input-group input-group-sm">
+                                <div class="input-group">
                                     <button type="button" class="btn btn-outline-secondary" onclick="adjustExtraDays(-1)"><i class="fas fa-minus"></i></button>
                                     <input type="number" name="extra_days" id="extraDaysInput" class="form-control text-center fw-bold font-monospace" min="0" max="90" value="{{ $initExtraDays }}" oninput="onExtraDaysManualInput(this.value)">
                                     <button type="button" class="btn btn-outline-primary" onclick="adjustExtraDays(1)"><i class="fas fa-plus"></i></button>
                                 </div>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label fw-bold text-dark extra-small mb-1">
-                                    <i class="fas fa-plane-arrival text-danger me-1"></i>{{ __('Return Date (تاريخ العودة)') }}
+                                <label class="form-label fw-bold text-dark small mb-1 text-nowrap">
+                                    <i class="fas fa-plane-arrival text-danger me-1"></i>{{ __('Return Date') }}
                                 </label>
-                                <input type="date" name="custom_return_date" id="customReturnDateInput" class="form-control form-control-sm fw-bold" value="{{ old('custom_return_date') }}" onchange="onCustomReturnDateChanged(this.value)">
+                                <input type="date" name="custom_return_date" id="customReturnDateInput" class="form-control fw-bold" value="{{ old('custom_return_date') }}" onchange="onCustomReturnDateChanged(this.value)">
                             </div>
                         </div>
 
-                        <div class="row g-2 mt-2 pt-2 border-top align-items-center">
+                        <div class="row g-3 mt-1 pt-3 border-top border-primary-subtle align-items-end">
                             <div class="col-md-7">
-                                <div class="d-flex flex-wrap align-items-center gap-1">
-                                    <span class="extra-small text-muted fw-semibold me-1"><i class="fas fa-bolt text-warning me-1"></i>{{ __('Quick Days:') }}</span>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 extra-small" onclick="setExtraDaysQuick(0)">{{ __('Trip Default') }}</button>
-                                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 extra-small" onclick="setStayDaysExact(5)">5 {{ __('Days') }}</button>
-                                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 extra-small" onclick="setStayDaysExact(7)">7 {{ __('Days') }}</button>
-                                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 extra-small" onclick="setStayDaysExact(10)">10 {{ __('Days') }}</button>
-                                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 extra-small" onclick="setStayDaysExact(14)">14 {{ __('Days') }}</button>
+                                <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
+                                    <span class="extra-small text-muted fw-semibold me-1"><i class="fas fa-bolt text-warning me-1"></i>{{ __('Quick Select:') }}</span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2 extra-small rounded-2" onclick="setExtraDaysQuick(0)">{{ __('Default') }}</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 extra-small rounded-2" onclick="setStayDaysExact(5)">5 {{ __('Days') }}</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 extra-small rounded-2" onclick="setStayDaysExact(7)">7 {{ __('Days') }}</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 extra-small rounded-2" onclick="setStayDaysExact(10)">10 {{ __('Days') }}</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 extra-small rounded-2" onclick="setStayDaysExact(14)">14 {{ __('Days') }}</button>
                                 </div>
-                                <div class="extra-small text-primary fw-semibold mt-1" id="stayReturnPreviewText"></div>
+                                <div class="small text-primary fw-semibold" id="stayReturnPreviewText"></div>
                             </div>
                             <div class="col-md-5">
-                                <label class="form-label fw-bold text-dark extra-small mb-1">
-                                    <i class="fas fa-coins text-warning me-1"></i>{{ __('Extra Days Charge / Manual Fee (رسوم إضافية)') }}
+                                <label class="form-label fw-bold text-dark small mb-1">
+                                    <i class="fas fa-coins text-warning me-1"></i>{{ __('Extra Days Charge / Manual Fee') }}
                                 </label>
-                                <div class="input-group input-group-sm">
+                                <div class="input-group">
                                     <span class="input-group-text bg-warning-subtle text-dark fw-bold">{{ currency_symbol() }}</span>
                                     <input type="number" step="0.01" min="0" id="extraDaysChargeInput" class="form-control font-monospace fw-bold" value="{{ old('extra_charges', '0.00') }}" placeholder="0.00" oninput="syncExtraChargeFromTop(this.value)">
                                 </div>
@@ -626,41 +626,47 @@
                     </div>
                 </div>
 
-                <div class="row g-3 mb-3">
-                    @php
-                        $pkgType = old('package_type', 'with_hotel');
-                        $defHotelExp = ($pkgType === 'with_hotel' && $selectedSeat && $selectedTrip) 
-                            ? (float) ($selectedTrip->price_with_hotel ?? 0)
-                            : 0;
-                    @endphp
-                    <div class="col-md-6">
-                        <label class="border rounded-3 p-3 d-flex align-items-start gap-3 h-100 cursor-pointer shadow-xs bg-white {{ $pkgType === 'with_hotel' ? 'border-success bg-success-subtle' : '' }}" 
-                               id="labelWithHotel" for="pkg_with_hotel" style="cursor: pointer;">
-                            <input type="radio" name="package_type" id="pkg_with_hotel" value="with_hotel" class="form-check-input mt-1" 
-                                   {{ $pkgType === 'with_hotel' ? 'checked' : '' }} onchange="onPackageTypeChanged('with_hotel')">
-                            <div>
-                                <strong class="text-dark d-block mb-1"><i class="fas fa-hotel text-success me-1"></i> {{ __('Complete Package (With Hotel)') }}</strong>
-                                <p class="text-muted extra-small mb-0">{{ __('Includes bus seat ticket plus hotel stay in Makkah/Madinah.') }}</p>
-                            </div>
-                        </label>
-                    </div>
+                <!-- Package Selection Cards -->
+                <div class="mb-2">
+                    <label class="form-label fw-bold text-dark small mb-2 d-flex align-items-center gap-1">
+                        <i class="fas fa-suitcase-rolling text-success"></i> {{ __('Accommodation Package (خيار السكن والفندق) *') }}
+                    </label>
+                    <div class="row g-3">
+                        @php
+                            $pkgType = old('package_type', 'with_hotel');
+                            $defHotelExp = ($pkgType === 'with_hotel' && $selectedSeat && $selectedTrip) 
+                                ? (float) ($selectedTrip->price_with_hotel ?? 0)
+                                : 0;
+                        @endphp
+                        <div class="col-md-6">
+                            <label class="border rounded-3 p-3 d-flex align-items-start gap-3 h-100 cursor-pointer shadow-xs bg-white {{ $pkgType === 'with_hotel' ? 'border-success bg-success-subtle' : '' }}" 
+                                   id="labelWithHotel" for="pkg_with_hotel" style="cursor: pointer;">
+                                <input type="radio" name="package_type" id="pkg_with_hotel" value="with_hotel" class="form-check-input mt-1" 
+                                       {{ $pkgType === 'with_hotel' ? 'checked' : '' }} onchange="onPackageTypeChanged('with_hotel')">
+                                <div>
+                                    <strong class="text-dark d-block mb-1"><i class="fas fa-hotel text-success me-1"></i> {{ __('Complete Package (With Hotel)') }}</strong>
+                                    <p class="text-muted extra-small mb-0">{{ __('Includes bus seat ticket plus hotel stay in Makkah/Madinah.') }}</p>
+                                </div>
+                            </label>
+                        </div>
 
-                    <div class="col-md-6">
-                        <label class="border rounded-3 p-3 d-flex align-items-start gap-3 h-100 cursor-pointer shadow-xs bg-white {{ $pkgType === 'without_hotel' ? 'border-primary bg-primary-subtle' : '' }}" 
-                               id="labelWithoutHotel" for="pkg_without_hotel" style="cursor: pointer;">
-                            <input type="radio" name="package_type" id="pkg_without_hotel" value="without_hotel" class="form-check-input mt-1" 
-                                   {{ $pkgType === 'without_hotel' ? 'checked' : '' }} onchange="onPackageTypeChanged('without_hotel')">
-                            <div>
-                                <strong class="text-dark d-block mb-1"><i class="fas fa-bus text-primary me-1"></i> {{ __('Seat Fare Only (Without Hotel)') }}</strong>
-                                <p class="text-muted extra-small mb-0">{{ __('Passenger handles their own accommodation; bus travel only.') }}</p>
-                            </div>
-                        </label>
+                        <div class="col-md-6">
+                            <label class="border rounded-3 p-3 d-flex align-items-start gap-3 h-100 cursor-pointer shadow-xs bg-white {{ $pkgType === 'without_hotel' ? 'border-primary bg-primary-subtle' : '' }}" 
+                                   id="labelWithoutHotel" for="pkg_without_hotel" style="cursor: pointer;">
+                                <input type="radio" name="package_type" id="pkg_without_hotel" value="without_hotel" class="form-check-input mt-1" 
+                                       {{ $pkgType === 'without_hotel' ? 'checked' : '' }} onchange="onPackageTypeChanged('without_hotel')">
+                                <div>
+                                    <strong class="text-dark d-block mb-1"><i class="fas fa-bus text-primary me-1"></i> {{ __('Seat Fare Only (Without Hotel)') }}</strong>
+                                    <p class="text-muted extra-small mb-0">{{ __('Passenger handles their own accommodation; bus travel only.') }}</p>
+                                </div>
+                            </label>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Hotel Configuration Fields (toggled by package type) -->
-                <div id="hotelConfigSection" style="{{ $pkgType === 'without_hotel' ? 'display:none;' : '' }}">
-                    <div class="row g-3 p-3 rounded-3 bg-light border border-success-subtle">
+                <div id="hotelConfigSection" class="mt-3 p-3 rounded-3 bg-light border border-success-subtle" style="{{ $pkgType === 'without_hotel' ? 'display:none;' : '' }}">
+                    <div class="row g-3">
                         {{-- Row 1: Hotel Name & Address (50% / 50% balanced) --}}
                         <div class="col-md-6">
                             <label class="form-label fw-bold text-dark small mb-1">
@@ -789,28 +795,30 @@
                         </span>
                     </div>
 
-                    <div class="row g-2 pt-2 border-top">
+                    <div class="row g-3 pt-3 border-top align-items-end">
                         <div class="col-md-6">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <label class="form-label fw-bold text-dark small mb-0">{{ __('Paid Amount (Cash In Hand / Card) *') }}</label>
-                                <div class="btn-group btn-group-sm" role="group">
-                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size: 0.70rem;" onclick="setPaidZero()">{{ __('0 / Unpaid') }}</button>
-                                    <button type="button" class="btn btn-xs btn-outline-warning py-0 px-2" style="font-size: 0.70rem;" onclick="setPaidHalf()">50%</button>
-                                    <button type="button" class="btn btn-xs btn-outline-success py-0 px-2" style="font-size: 0.70rem;" onclick="setPaidFull()">{{ __('Full Paid') }}</button>
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-2" style="min-height: 26px;">
+                                <label class="form-label fw-bold text-dark small mb-0 text-nowrap">{{ __('Paid Amount') }} *</label>
+                                <div class="btn-group btn-group-sm flex-shrink-0" role="group">
+                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 text-nowrap" style="font-size: 0.72rem;" onclick="setPaidZero()">{{ __('Unpaid') }}</button>
+                                    <button type="button" class="btn btn-xs btn-outline-warning py-0 px-2 text-nowrap" style="font-size: 0.72rem;" onclick="setPaidHalf()">50%</button>
+                                    <button type="button" class="btn btn-xs btn-outline-success py-0 px-2 text-nowrap" style="font-size: 0.72rem;" onclick="setPaidFull()">{{ __('Full Paid') }}</button>
                                 </div>
                             </div>
-                            <div class="input-group">
-                                <span class="input-group-text bg-success-subtle text-success fw-bold">{{ currency_symbol() }}</span>
-                                <input type="number" step="0.01" min="0" name="paid_amount" id="paidAmountInput" class="form-control fw-bold text-success" value="{{ old('paid_amount', '0.00') }}" required oninput="recalcBooking()">
+                            <div class="input-group" style="height: 42px;">
+                                <span class="input-group-text bg-success-subtle text-success fw-bold h-100">{{ currency_symbol() }}</span>
+                                <input type="number" step="0.01" min="0" name="paid_amount" id="paidAmountInput" class="form-control fw-bold text-success h-100" value="{{ old('paid_amount', '0.00') }}" required oninput="recalcBooking()">
                             </div>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-bold text-dark small">{{ __('Payment Method') }} *</label>
+                            <div class="d-flex align-items-center mb-2" style="min-height: 26px;">
+                                <label class="form-label fw-bold text-dark small mb-0 text-nowrap">{{ __('Payment Method') }} *</label>
+                            </div>
                             @php
                                 $curPaymentMethod = old('payment_method', 'cash');
                             @endphp
-                            <select name="payment_method" class="form-select" required>
+                            <select name="payment_method" id="paymentMethodSelect" class="form-select" style="height: 42px;" required>
                                 <option value="cash" {{ in_array($curPaymentMethod, ['cash', 'Cash', 'نقدي']) ? 'selected' : '' }}>{{ __('Cash at Counter (نقدي)') }}</option>
                                 <option value="bank_transfer" {{ in_array($curPaymentMethod, ['bank_transfer', 'Bank Transfer', 'تحويل بنكي']) ? 'selected' : '' }}>{{ __('Bank Transfer (تحويل بنكي)') }}</option>
                                 <option value="card" {{ in_array($curPaymentMethod, ['card', 'credit_card', 'Credit Card', 'Credit / Debit Card', 'شبكة']) ? 'selected' : '' }}>{{ __('Credit / Debit Card (شبكة)') }}</option>
@@ -2486,6 +2494,9 @@
         const trigger = document.createElement('input');
         trigger.type = 'text';
         trigger.className = 'form-control filter-trigger';
+        if (select.style.height) {
+            trigger.style.height = select.style.height;
+        }
         if (select.classList.contains('form-select-sm') || select.classList.contains('form-control-sm')) {
             trigger.classList.add('form-control-sm');
         }

@@ -487,27 +487,29 @@
                         </span>
                     </div>
 
-                    <div class="row g-2 pt-2 border-top mb-2">
+                    <div class="row g-3 pt-3 border-top mb-2 align-items-end">
                         <div class="col-md-6">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <label class="form-label fw-bold text-dark extra-small mb-0">{{ __('Paid Amount') }} *</label>
-                                <div class="btn-group btn-group-sm" role="group">
-                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size: 0.70rem;" onclick="setPaidZero()">{{ __('0 / Unpaid') }}</button>
-                                    <button type="button" class="btn btn-xs btn-outline-success py-0 px-2" style="font-size: 0.70rem;" onclick="setPaidFull()">{{ __('Full Paid') }}</button>
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-2" style="min-height: 26px;">
+                                <label class="form-label fw-bold text-dark extra-small mb-0 text-nowrap">{{ __('Paid Amount') }} *</label>
+                                <div class="btn-group btn-group-sm flex-shrink-0" role="group">
+                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 text-nowrap" style="font-size: 0.70rem;" onclick="setPaidZero()">{{ __('Unpaid') }}</button>
+                                    <button type="button" class="btn btn-xs btn-outline-success py-0 px-2 text-nowrap" style="font-size: 0.70rem;" onclick="setPaidFull()">{{ __('Full Paid') }}</button>
                                 </div>
                             </div>
-                            <div class="input-group">
-                                <span class="input-group-text bg-success-subtle text-success fw-bold">{{ currency_symbol() }}</span>
-                                <input type="number" step="0.01" min="0" name="paid_amount" id="paidAmount" class="form-control font-monospace fw-bold text-success" value="{{ old('paid_amount', $booking->paid_amount) }}" oninput="recalcTotals()">
+                            <div class="input-group" style="height: 42px;">
+                                <span class="input-group-text bg-success-subtle text-success fw-bold h-100">{{ currency_symbol() }}</span>
+                                <input type="number" step="0.01" min="0" name="paid_amount" id="paidAmount" class="form-control font-monospace fw-bold text-success h-100" value="{{ old('paid_amount', $booking->paid_amount) }}" oninput="recalcTotals()">
                             </div>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-bold text-dark extra-small mb-1">{{ __('Payment Method') }} *</label>
+                            <div class="d-flex align-items-center mb-2" style="min-height: 26px;">
+                                <label class="form-label fw-bold text-dark extra-small mb-0 text-nowrap">{{ __('Payment Method') }} *</label>
+                            </div>
                             @php
                                 $curPaymentMethod = old('payment_method', $booking->payment_method ?? 'cash');
                             @endphp
-                            <select name="payment_method" class="form-select @error('payment_method') is-invalid @enderror" required>
+                            <select name="payment_method" class="form-select @error('payment_method') is-invalid @enderror" style="height: 42px;" required>
                                 <option value="cash" {{ in_array($curPaymentMethod, ['cash', 'Cash', 'نقدي']) ? 'selected' : '' }}>{{ __('Cash at Counter (نقدي)') }}</option>
                                 <option value="bank_transfer" {{ in_array($curPaymentMethod, ['bank_transfer', 'Bank Transfer', 'تحويل بنكي']) ? 'selected' : '' }}>{{ __('Bank Transfer (تحويل بنكي)') }}</option>
                                 <option value="card" {{ in_array($curPaymentMethod, ['card', 'credit_card', 'Credit Card', 'Credit / Debit Card', 'شبكة']) ? 'selected' : '' }}>{{ __('Credit / Debit Card (شبكة)') }}</option>
@@ -804,6 +806,9 @@ function initSearchableFilterSelect(selectOrId, options = {}) {
     const trigger = document.createElement('input');
     trigger.type = 'text';
     trigger.className = 'form-control filter-trigger';
+    if (select.style.height) {
+        trigger.style.height = select.style.height;
+    }
     if (select.classList.contains('form-select-sm') || select.classList.contains('form-control-sm')) {
         trigger.classList.add('form-control-sm');
     }

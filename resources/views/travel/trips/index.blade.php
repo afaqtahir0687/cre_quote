@@ -141,7 +141,7 @@
     @else
         <x-table>
             <x-slot name="thead">
-                <th class="text-nowrap" style="min-width: 130px;">{{ __('Trip Code') }}</th>
+                <th class="text-nowrap" style="min-width: 145px;">{{ __('Trip Code') }}</th>
                 <th style="min-width: 190px;">{{ __('Trip / Route') }}</th>
                 <th class="text-nowrap" style="min-width: 150px;">{{ __('Coach Bus') }}</th>
                 <th class="text-nowrap" style="min-width: 165px;">{{ __('Departure & Duration') }}</th>
@@ -169,7 +169,7 @@
                 @endphp
                 <tr class="align-middle">
                     <td class="text-nowrap">
-                        <span class="badge-soft badge-soft-primary fw-bold font-monospace px-2 py-1" style="font-size: 0.95rem;">
+                        <span class="badge-soft badge-soft-primary fw-bold font-monospace px-2 py-1" style="font-size: 1.12rem !important;">
                             {{ $trip->trip_code }}
                         </span>
                     </td>
