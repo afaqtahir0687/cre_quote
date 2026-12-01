@@ -133,21 +133,21 @@ class TravelDailyReportController extends Controller
 
             $expensesQuery->where('user_id', $userId);
         } elseif (!$isAdmin) {
-            // Employee sees strictly their own bookings & office expenses
+            // Employee sees strictly their own bookings & own expenses
             $currentEmp = $user->employee;
-            $currentName = trim($user->name);
 
-            $bookingsQuery->where(function ($q) use ($user, $currentEmp, $currentName) {
-                $q->where('created_by', $user->id)
-                  ->orWhere('salesman_name', $currentName);
+            $bookingsQuery->where(function ($q) use ($user, $currentEmp) {
+                $q->where('created_by', $user->id);
                 if ($currentEmp) {
                     $q->orWhere('employee_id', $currentEmp->id);
                 }
             });
 
-            $expensesQuery->where(function ($q) use ($user) {
-                $q->where('user_id', $user->id)
-                  ->orWhere('shop_id', $user->shop_id);
+            $expensesQuery->where(function ($q) use ($user, $currentEmp) {
+                $q->where('user_id', $user->id);
+                if ($currentEmp) {
+                    $q->orWhere('employee_id', $currentEmp->id);
+                }
             });
         }
 

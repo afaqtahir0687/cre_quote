@@ -210,28 +210,31 @@
             display: inline-block;
             background-color: #dcfce7;
             color: #15803d;
-            font-size: 7.5pt;
+            font-size: 9.5pt;
             font-weight: bold;
-            padding: 1.5px 6px;
+            padding: 2px 8px;
             border-radius: 3px;
+            white-space: nowrap;
         }
         .badge-partial {
             display: inline-block;
             background-color: #fef3c7;
             color: #b45309;
-            font-size: 7.5pt;
+            font-size: 9.5pt;
             font-weight: bold;
-            padding: 1.5px 6px;
+            padding: 2px 8px;
             border-radius: 3px;
+            white-space: nowrap;
         }
         .badge-unpaid {
             display: inline-block;
             background-color: #fee2e2;
             color: #b91c1c;
-            font-size: 7.5pt;
+            font-size: 9.5pt;
             font-weight: bold;
-            padding: 1.5px 6px;
+            padding: 2px 8px;
             border-radius: 3px;
+            white-space: nowrap;
         }
 
         /* Separate Bar 1: Travel Guidelines Table */
@@ -319,7 +322,7 @@
                 <div class="city-label">{{ __('Origin / نقطة الانطلاق') }}</div>
                 <div class="city-title">{{ $trip ? tdb($trip->departure_city) : __('Departure City') }}</div>
                 @if($trip && $trip->departure_date)
-                    <div style="font-size: 7.2pt; color: #0284c7; font-weight: bold; white-space: nowrap; margin-top: 1px;">
+                    <div style="font-size: 8.8pt; color: #0284c7; font-weight: bold; white-space: nowrap; margin-top: 1.5px;">
                         <strong>{{ __('Dep:') }}</strong> {{ \App\Models\TravelTrip::formatWithDay($trip->departure_date, true, true) }}
                     </div>
                 @endif
@@ -329,25 +332,25 @@
                     </div>
                 @endif
             </td>
-            <td style="width: 16%; text-align: center; vertical-align: middle;">
+            <td style="width: 18%; text-align: center; vertical-align: middle;">
                 @if($booking->isOneWay())
-                    <div style="font-size: 10.5pt; font-weight: bold; color: #0284c7;">{!! $isAr ? '&larr;' : '&rarr;' !!}</div>
-                    <div style="font-size: 7pt; font-weight: bold; color: #0369a1; background-color: #e0f2fe; padding: 1px 4px; border-radius: 3px; white-space: nowrap;">
+                    <div style="font-size: 11.5pt; font-weight: bold; color: #0284c7;">{!! $isAr ? '&larr;' : '&rarr;' !!}</div>
+                    <div style="font-size: 9pt; font-weight: bold; color: #0369a1; background-color: #e0f2fe; padding: 2px 6px; border-radius: 3px; white-space: nowrap;">
                         {{ __('ONE WAY / ذهاب') }}
                     </div>
                 @else
-                    <div style="font-size: 10.5pt; font-weight: bold; color: #059669;">&#8644;</div>
-                    <div style="font-size: 7pt; font-weight: bold; color: #047857; background-color: #d1fae5; padding: 1px 4px; border-radius: 3px; white-space: nowrap;">
-                        {{ __('ROUND / عودة') }} ({{ $trip ? $trip->duration_days : 10 }}D)
+                    <div style="font-size: 11.5pt; font-weight: bold; color: #059669;">&#8644;</div>
+                    <div style="font-size: 9pt; font-weight: bold; color: #047857; background-color: #d1fae5; padding: 2px 6px; border-radius: 3px; white-space: nowrap;">
+                        {{ __('ROUND / عودة') }} ({{ $booking->effective_duration_days }}D)
                     </div>
                 @endif
             </td>
-            <td style="width: 42%; text-align: {{ $isAr ? 'left' : 'right' }};">
+            <td style="width: 40%; text-align: {{ $isAr ? 'left' : 'right' }};">
                 <div class="city-label">{{ __('Destination / الوجهة') }}</div>
                 <div class="city-title">{{ $trip ? tdb($trip->destination_city) : __('Destination') }}</div>
-                @if($trip && $trip->return_date && !$booking->isOneWay())
-                    <div style="font-size: 7.2pt; color: #047857; font-weight: bold; white-space: nowrap; margin-top: 1px;">
-                        <strong>{{ __('Ret:') }}</strong> {{ \App\Models\TravelTrip::formatWithDay($trip->return_date, false, true) }}
+                @if($booking->effective_return_date && !$booking->isOneWay())
+                    <div style="font-size: 8.8pt; color: #047857; font-weight: bold; white-space: nowrap; margin-top: 1.5px;">
+                        <strong>{{ __('Ret:') }}</strong> {{ \App\Models\TravelTrip::formatWithDay($booking->effective_return_date, false, true) }}
                     </div>
                 @endif
                 @if($booking->dropoff_location)
@@ -453,14 +456,14 @@
     <!-- Financial & Payment Summary -->
     <table class="fare-box-table">
         <tr>
-            <td style="width: 28%;">
+            <td style="width: 27%;">
                 <div class="fare-box-label">{{ __('Total Voucher Fare / إجمالي القيمة') }}</div>
                 <div class="fare-box-val" style="color: #008cc0;">
                     <span dir="ltr">{{ format_currency($totalVoucherAmount) }}</span>
                 </div>
             </td>
-            <td style="width: 22%;">
-                <div class="fare-box-label">{{ __('Status / الحالة') }}</div>
+            <td style="width: 25%;">
+                <div class="fare-box-label" style="font-size: 7.8pt;">{{ __('Status / الحالة') }}</div>
                 <div style="margin-top: 2px;">
                     @if($booking->payment_status === 'paid')
                         <span class="badge-paid">{{ __('PAID / مدفوع') }}</span>
@@ -471,13 +474,13 @@
                     @endif
                 </div>
             </td>
-            <td style="width: 25%;">
+            <td style="width: 24%;">
                 <div class="fare-box-label">{{ __('Amount Paid / المبلغ المدفوع') }}</div>
                 <div class="fare-box-val" style="color: #16a34a;">
                     <span dir="ltr">{{ format_currency($totalPaidAmount) }}</span>
                 </div>
             </td>
-            <td style="width: 25%; background-color: {{ $totalBalanceDue > 0 ? '#fef2f2' : '#f0fdf4' }};">
+            <td style="width: 24%; background-color: {{ $totalBalanceDue > 0 ? '#fef2f2' : '#f0fdf4' }};">
                 <div class="fare-box-label" style="color: {{ $totalBalanceDue > 0 ? '#b91c1c' : '#15803d' }};">
                     {{ __('Balance Due at Bus / المتبقي') }}
                 </div>

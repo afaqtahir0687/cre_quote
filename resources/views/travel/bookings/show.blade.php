@@ -218,9 +218,21 @@
                     <div class="text-lg-end">
                         <span class="extra-small opacity-75 d-block text-uppercase">{{ __('Departure Schedule') }}</span>
                         <span class="fw-bold fs-6 d-block">{{ $booking->trip->departure_date ? $booking->trip->departure_date->format('l, d M Y (h:i A)') : '—' }}</span>
-                        <span class="badge bg-light text-dark extra-small mt-1">
-                            <i class="fas fa-calendar-day text-primary me-1"></i> {{ $booking->trip->duration_days }} {{ __('Days Trip') }}
-                        </span>
+                        <div class="d-flex flex-wrap gap-1 justify-content-lg-end mt-1">
+                            <span class="badge bg-light text-dark extra-small">
+                                <i class="fas fa-calendar-day text-primary me-1"></i> {{ $booking->isOneWay() ? __('One-Way') : ($booking->effective_duration_days . ' ' . __('Days Stay')) }}
+                            </span>
+                            @if(!$booking->isOneWay() && $booking->effective_extra_days > 0)
+                                <span class="badge bg-warning text-dark extra-small fw-bold">
+                                    +{{ $booking->effective_extra_days }} {{ __('Extra Days') }}
+                                </span>
+                            @endif
+                            @if(!$booking->isOneWay() && $booking->effective_return_date)
+                                <span class="badge bg-success text-white extra-small">
+                                    {{ __('Ret:') }} {{ $booking->effective_return_date->format('D, d M Y') }}
+                                </span>
+                            @endif
+                        </div>
                     </div>
                 @endif
             </div>

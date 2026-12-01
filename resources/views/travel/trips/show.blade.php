@@ -156,15 +156,19 @@
     </div>
     <div class="col-sm-6 col-md-3">
         <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
-            @if($isEmployee)
+            @if(!($canViewAllBookings ?? false))
+                @php
+                    $mySeatsOnTripCount = isset($visibleBookings) ? $visibleBookings->count() : 0;
+                    $myRevenueOnTrip = isset($visibleBookings) ? (float) $visibleBookings->sum('total_amount') : 0;
+                @endphp
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted small fw-semibold">{{ __('Booking Access') }}</span>
+                    <span class="text-muted small fw-semibold">{{ __('My Booked Seats') }}</span>
                     <div class="d-inline-flex p-2 rounded-3 bg-success-subtle text-success">
-                        <i class="fas fa-users"></i>
+                        <i class="fas fa-user-check"></i>
                     </div>
                 </div>
-                <h5 class="fw-bold text-success mb-0 text-truncate">{{ __('Open to All Staff') }}</h5>
-                <span class="text-muted extra-small mt-auto">{{ __('Live cross-counter sync active') }}</span>
+                <h4 class="fw-bold text-success mb-0">{{ $mySeatsOnTripCount }} {{ __('Seats') }}</h4>
+                <span class="text-muted extra-small mt-auto">{{ __('My Sales:') }} {{ format_currency($myRevenueOnTrip) }}</span>
             @else
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="text-muted small fw-semibold">{{ __('Revenue Realized') }}</span>
@@ -179,7 +183,7 @@
     </div>
 </div>
 
-@if(!$isEmployee && isset($branchBreakdown) && $branchBreakdown->count() > 0)
+@if(($canViewAllBookings ?? false) && isset($branchBreakdown) && $branchBreakdown->count() > 0)
 <!-- Multi-Branch Fleet Pooling Summary -->
 <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
     <div class="card-body p-3">
@@ -270,9 +274,10 @@
                                             $sNum = $seatCounter++;
                                             $isBooked = in_array($sNum, $bookedSeats, true);
                                             $b = $bookingsBySeat->get($sNum);
+                                            $canInspectSeat = $b && (($canViewAllBookings ?? false) || in_array($b->id, $myBookingIds ?? []));
                                         @endphp
                                         <div class="seat-wrapper position-relative" id="showSeatWrapper_{{ $sNum }}">
-                                            @if($isBooked)
+                                            @if($isBooked && $canInspectSeat)
                                                 <a href="{{ route('travel.bookings.show', $b->id) }}" 
                                                    class="btn-seat seat-booked text-decoration-none"
                                                    data-bs-toggle="tooltip" 
@@ -281,6 +286,14 @@
                                                     <span class="seat-num">{{ $sNum }}</span>
                                                     <i class="fas fa-user seat-icon"></i>
                                                 </a>
+                                            @elseif($isBooked)
+                                                <div class="btn-seat seat-booked text-decoration-none"
+                                                     style="cursor: not-allowed;"
+                                                     data-bs-toggle="tooltip" 
+                                                     title="{{ __('Seat #') }}{{ $sNum }} - {{ __('Reserved / Occupied') }}">
+                                                    <span class="seat-num">{{ $sNum }}</span>
+                                                    <i class="fas fa-lock seat-icon"></i>
+                                                </div>
                                             @elseif($trip->isPastTrip())
                                                 <div class="btn-seat seat-economy text-decoration-none disabled" 
                                                      style="opacity: 0.5; cursor: not-allowed;" 
@@ -314,9 +327,10 @@
                                             $sNum = $seatCounter++;
                                             $isBooked = in_array($sNum, $bookedSeats, true);
                                             $b = $bookingsBySeat->get($sNum);
+                                            $canInspectSeat = $b && (($canViewAllBookings ?? false) || in_array($b->id, $myBookingIds ?? []));
                                         @endphp
                                         <div class="seat-wrapper position-relative" id="showSeatWrapper_{{ $sNum }}">
-                                            @if($isBooked)
+                                            @if($isBooked && $canInspectSeat)
                                                 <a href="{{ route('travel.bookings.show', $b->id) }}" 
                                                    class="btn-seat seat-booked text-decoration-none"
                                                    data-bs-toggle="tooltip" 
@@ -325,6 +339,14 @@
                                                     <span class="seat-num">{{ $sNum }}</span>
                                                     <i class="fas fa-user seat-icon"></i>
                                                 </a>
+                                            @elseif($isBooked)
+                                                <div class="btn-seat seat-booked text-decoration-none"
+                                                     style="cursor: not-allowed;"
+                                                     data-bs-toggle="tooltip" 
+                                                     title="{{ __('Seat #') }}{{ $sNum }} - {{ __('Reserved / Occupied') }}">
+                                                    <span class="seat-num">{{ $sNum }}</span>
+                                                    <i class="fas fa-lock seat-icon"></i>
+                                                </div>
                                             @elseif($trip->isPastTrip())
                                                 <div class="btn-seat seat-economy text-decoration-none disabled" 
                                                      style="opacity: 0.5; cursor: not-allowed;" 
@@ -357,9 +379,10 @@
                                         $sNum = $seatCounter++;
                                         $isBooked = in_array($sNum, $bookedSeats, true);
                                         $b = $bookingsBySeat->get($sNum);
+                                        $canInspectSeat = $b && (($canViewAllBookings ?? false) || in_array($b->id, $myBookingIds ?? []));
                                     @endphp
                                     <div class="seat-wrapper flex-grow-1 text-center" id="showSeatWrapper_{{ $sNum }}">
-                                        @if($isBooked)
+                                        @if($isBooked && $canInspectSeat)
                                             <a href="{{ route('travel.bookings.show', $b->id) }}" 
                                                class="btn-seat seat-booked text-decoration-none w-100"
                                                data-bs-toggle="tooltip" 
@@ -368,6 +391,14 @@
                                                 <span class="seat-num">{{ $sNum }}</span>
                                                 <i class="fas fa-user seat-icon"></i>
                                             </a>
+                                        @elseif($isBooked)
+                                            <div class="btn-seat seat-booked text-decoration-none w-100"
+                                                 style="cursor: not-allowed;"
+                                                 data-bs-toggle="tooltip"
+                                                 title="{{ __('Seat #') }}{{ $sNum }} - {{ __('Reserved / Occupied') }}">
+                                                <span class="seat-num">{{ $sNum }}</span>
+                                                <i class="fas fa-lock seat-icon"></i>
+                                            </div>
                                         @elseif($trip->isPastTrip())
                                             <div class="btn-seat seat-economy text-decoration-none w-100 disabled" 
                                                  style="opacity: 0.5; cursor: not-allowed;" 
@@ -402,9 +433,15 @@
             <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div>
                     <h5 class="fw-bold text-dark mb-0">
-                        <i class="fas fa-clipboard-list text-success me-2"></i>{{ __('Confirmed Passenger Manifest') }}
+                        <i class="fas fa-clipboard-list text-success me-2"></i>{{ ($canViewAllBookings ?? false) ? __('Confirmed Passenger Manifest') : __('My Booked Passengers on This Bus') }}
                     </h5>
-                    <span class="text-muted extra-small">{{ $trip->bookedSeatsCount() }} {{ __('passengers registered on this bus') }}</span>
+                    <span class="text-muted extra-small">
+                        @if($canViewAllBookings ?? false)
+                            {{ $trip->bookedSeatsCount() }} {{ __('passengers registered on this bus') }}
+                        @else
+                            {{ isset($visibleBookings) ? $visibleBookings->count() : 0 }} {{ __('passengers booked by me') }}
+                        @endif
+                    </span>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <div class="btn-group btn-group-sm">
@@ -440,7 +477,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($trip->confirmedBookings->sortBy('seat_number') as $booking)
+                            @forelse(($visibleBookings ?? $trip->confirmedBookings)->sortBy('seat_number') as $booking)
                                 <tr>
                                     <td>
                                         <div class="p-2 rounded-3 text-center fw-bold bg-primary text-white" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
@@ -667,31 +704,56 @@
                         const wrap = document.getElementById('showSeatWrapper_' + s.seat_number);
                         if (!wrap) return;
 
-                        const curA = wrap.querySelector('a');
+                        const curBtn = wrap.querySelector('.btn-seat');
                         const isNowBooked = !!s.is_booked;
-                        const wasBooked = curA?.classList.contains('seat-booked');
+                        const wasBooked = curBtn?.classList.contains('seat-booked');
 
                         if (isNowBooked && !wasBooked) {
-                            // Seat was booked by another counter / employee
-                            const sClass = (s.seat_class || 'economy').toUpperCase();
-                            const passName = s.passenger_name || '{{ __("Booked") }}';
-                            const passPhone = s.passenger_phone || '';
-                            const bookingId = s.booking_id;
-                            const bookingUrl = bookingId ? `{{ url('travel/bookings') }}/${bookingId}` : '#';
+                            // Dispose old tooltip if any
+                            if (curBtn) {
+                                const oldTip = bootstrap.Tooltip.getInstance(curBtn);
+                                if (oldTip) oldTip.dispose();
+                            }
 
-                            wrap.innerHTML = `
-                                <a href="${bookingUrl}" 
-                                   class="btn-seat seat-booked text-decoration-none ${wrap.classList.contains('flex-grow-1') ? 'w-100' : ''}"
-                                   data-bs-toggle="tooltip" 
-                                   data-bs-html="true"
-                                   title="<strong>{{ __('Seat') }} #${s.seat_number} (${sClass})</strong><br>${passName}<br>${passPhone}">
-                                    <span class="seat-num">${s.seat_number}</span>
-                                    <i class="fas fa-user seat-icon"></i>
-                                </a>
-                            `;
-                            const newA = wrap.querySelector('a');
-                            if (newA) new bootstrap.Tooltip(newA);
+                            const sClass = (s.seat_class || 'economy').toUpperCase();
+                            const bookingId = s.booking_id;
+                            const isFullWidth = wrap.classList.contains('flex-grow-1') ? 'w-100' : '';
+
+                            if (bookingId && s.passenger_name) {
+                                const passName = s.passenger_name;
+                                const passPhone = s.passenger_phone || '';
+                                const bookingUrl = `{{ url('travel/bookings') }}/${bookingId}`;
+
+                                wrap.innerHTML = `
+                                    <a href="${bookingUrl}" 
+                                       class="btn-seat seat-booked text-decoration-none ${isFullWidth}"
+                                       data-bs-toggle="tooltip" 
+                                       data-bs-html="true"
+                                       title="<strong>{{ __('Seat') }} #${s.seat_number} (${sClass})</strong><br>${passName}<br>${passPhone}">
+                                        <span class="seat-num">${s.seat_number}</span>
+                                        <i class="fas fa-user seat-icon"></i>
+                                    </a>
+                                `;
+                                const newEl = wrap.querySelector('a');
+                                if (newEl) new bootstrap.Tooltip(newEl);
+                            } else {
+                                wrap.innerHTML = `
+                                    <div class="btn-seat seat-booked text-decoration-none ${isFullWidth}"
+                                         style="cursor: not-allowed;"
+                                         data-bs-toggle="tooltip"
+                                         title="{{ __('Seat #') }}${s.seat_number} - {{ __('Reserved / Occupied') }}">
+                                        <span class="seat-num">${s.seat_number}</span>
+                                        <i class="fas fa-lock seat-icon"></i>
+                                    </div>
+                                `;
+                                const newEl = wrap.querySelector('.btn-seat');
+                                if (newEl) new bootstrap.Tooltip(newEl);
+                            }
                         } else if (!isNowBooked && wasBooked) {
+                            if (curBtn) {
+                                const oldTip = bootstrap.Tooltip.getInstance(curBtn);
+                                if (oldTip) oldTip.dispose();
+                            }
                             // Seat was unbooked / freed
                             const sClass = s.seat_class || 'economy';
                             const classStyle = (sClass === 'vip') ? 'seat-vip' : (sClass === 'business' ? 'seat-business' : 'seat-economy');

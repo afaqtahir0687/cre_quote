@@ -78,15 +78,15 @@
                     <i class="fas fa-users"></i>
                 </div>
                 <div>
-                    <div class="text-muted extra-small text-uppercase fw-bold">{{ __('Confirmed Pilgrims') }}</div>
+                    <div class="text-muted extra-small text-uppercase fw-bold">{{ ($canViewAllBookings ?? false) ? __('Confirmed Pilgrims') : __('My Confirmed Seats') }}</div>
                     <h3 class="fw-bold text-success mb-0">{{ $stats['total_bookings'] }}</h3>
-                    <span class="extra-small text-muted">{{ __('Booked travelers & tickets') }}</span>
+                    <span class="extra-small text-muted">{{ ($canViewAllBookings ?? false) ? __('Booked travelers & tickets') : __('Seats booked by me') }}</span>
                 </div>
             </div>
         </div>
     </div>
 
-    @if(!$isEmployee)
+    @if(!$isEmployee && ($canViewAllBookings ?? false))
     <div class="col-sm-6 col-xl-3">
         <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
             <div class="card-body p-3 d-flex align-items-center gap-3">

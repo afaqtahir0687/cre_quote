@@ -236,7 +236,7 @@
 
                     <div class="col-md-6">
                         <label class="form-label fw-bold text-dark">{{ __('Journey Type (اتجاه الرحلة) *') }}</label>
-                        <select name="journey_type" class="form-select @error('journey_type') is-invalid @enderror" required onchange="document.getElementById('editOneWayDirGroup').style.display = this.value === 'one_way' ? 'block' : 'none'">
+                        <select name="journey_type" id="editJourneyTypeSelect" class="form-select @error('journey_type') is-invalid @enderror" required onchange="onEditJourneyTypeChanged(this.value)">
                             <option value="round_trip" {{ old('journey_type', $booking->journey_type) === 'round_trip' ? 'selected' : '' }}>{{ __('Two-Way / Round Trip (ذهاب وعودة)') }}</option>
                             <option value="one_way" {{ old('journey_type', $booking->journey_type) === 'one_way' ? 'selected' : '' }}>{{ __('One-Way (ذهاب فقط / اتجاه واحد)') }}</option>
                         </select>
@@ -249,6 +249,58 @@
                             <option value="outbound" {{ old('one_way_direction', $booking->one_way_direction) === 'outbound' ? 'selected' : '' }}>{{ __('Outbound (ذهاب): Departure → Destination') }}</option>
                             <option value="return" {{ old('one_way_direction', $booking->one_way_direction) === 'return' ? 'selected' : '' }}>{{ __('Inbound (عودة): Destination → Departure') }}</option>
                         </select>
+                    </div>
+
+                    @php
+                        $editBaseDays = (int) ($booking->trip?->duration_days ?: 3);
+                        $editStayDays = (int) old('stay_days', $booking->effective_duration_days);
+                        $editExtraDays = (int) old('extra_days', max(0, $editStayDays - $editBaseDays));
+                        $editRetYmd = old('custom_return_date', $booking->effective_return_date ? $booking->effective_return_date->format('Y-m-d') : '');
+                        $editDayOptions = array_unique(array_merge(range(1, 30), [35, 40, 45, 60]));
+                        if ($editStayDays > 0 && !in_array($editStayDays, $editDayOptions, true)) {
+                            $editDayOptions[] = $editStayDays;
+                        }
+                        sort($editDayOptions);
+                    @endphp
+                    <div class="col-12" id="editStayDurationGroup" style="{{ old('journey_type', $booking->journey_type) === 'one_way' ? 'display:none;' : '' }}">
+                        <div class="p-3 rounded-3 border" style="background: #f8fafc; border-color: #93c5fd !important;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold text-dark small"><i class="fas fa-calendar-plus text-primary me-1"></i>{{ __('Passenger Stay Duration & Extra Days (مدة الإقامة والأيام الإضافية)') }}</span>
+                                <span class="badge {{ $editExtraDays > 0 ? 'bg-warning text-dark' : 'bg-primary text-white' }} extra-small" id="editStayBadge">
+                                    {{ $editStayDays }} {{ __('Days') }}{{ $editExtraDays > 0 ? ' (+' . $editExtraDays . ' ' . __('Extra') . ')' : ' (' . __('Trip Default') . ')' }}
+                                </span>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold text-dark extra-small mb-1">{{ __('Select Stay Days (عدد الأيام)') }}</label>
+                                    <select name="stay_days" id="editStayDaysSelect" class="form-select form-select-sm fw-bold" onchange="onEditStayDaysChanged(this.value)">
+                                        @foreach($editDayOptions as $dOpt)
+                                            <option value="{{ $dOpt }}" {{ $editStayDays === $dOpt ? 'selected' : '' }}>
+                                                @if($dOpt === $editBaseDays)
+                                                    {{ $dOpt }} {{ __('Days / أيام (Trip Default)') }}
+                                                @elseif($dOpt > $editBaseDays)
+                                                    {{ $dOpt }} {{ __('Days / أيام') }} (+{{ $dOpt - $editBaseDays }} {{ __('Extra') }})
+                                                @else
+                                                    {{ $dOpt }} {{ $dOpt === 1 ? __('Day / يوم') : __('Days / أيام') }}
+                                                @endif
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold text-dark extra-small mb-1">{{ __('Extra Days (أيام إضافية)') }}</label>
+                                    <div class="input-group input-group-sm">
+                                        <button type="button" class="btn btn-outline-secondary" onclick="adjustEditExtraDays(-1)"><i class="fas fa-minus"></i></button>
+                                        <input type="number" name="extra_days" id="editExtraDaysInput" class="form-control text-center fw-bold font-monospace" min="0" max="90" value="{{ $editExtraDays }}" oninput="onEditExtraDaysChanged(this.value)">
+                                        <button type="button" class="btn btn-outline-primary" onclick="adjustEditExtraDays(1)"><i class="fas fa-plus"></i></button>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold text-dark extra-small mb-1">{{ __('Return Date (تاريخ العودة)') }}</label>
+                                    <input type="date" name="custom_return_date" id="editCustomReturnDateInput" class="form-control form-control-sm fw-bold" value="{{ $editRetYmd }}">
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="col-md-6">
@@ -661,6 +713,68 @@ function onEditEmployeeChanged(sel) {
         const phoneInput = document.getElementById('editSalesmanPhoneInput');
         if (name && nameInput) nameInput.value = name;
         if (phone !== null && phone !== undefined && phoneInput) phoneInput.value = phone;
+    }
+}
+
+const editTripBaseDays = {{ (int) ($booking->trip?->duration_days ?: 3) }};
+const editTripDepYmd = @json($booking->trip && $booking->trip->departure_date ? $booking->trip->departure_date->format('Y-m-d') : '');
+
+function onEditJourneyTypeChanged(val) {
+    const ow = document.getElementById('editOneWayDirGroup');
+    const st = document.getElementById('editStayDurationGroup');
+    if (ow) ow.style.display = val === 'one_way' ? 'block' : 'none';
+    if (st) st.style.display = val === 'one_way' ? 'none' : 'block';
+}
+
+function onEditStayDaysChanged(val) {
+    const stay = Math.max(1, parseInt(val, 10) || editTripBaseDays);
+    const extra = Math.max(0, stay - editTripBaseDays);
+    const exEl = document.getElementById('editExtraDaysInput');
+    if (exEl) exEl.value = extra;
+    updateEditStayDateAndBadge(stay, extra);
+}
+
+function onEditExtraDaysChanged(val) {
+    const extra = Math.max(0, parseInt(val, 10) || 0);
+    const stay = editTripBaseDays + extra;
+    const sel = document.getElementById('editStayDaysSelect');
+    if (sel) {
+        if (!Array.from(sel.options).some(o => parseInt(o.value, 10) === stay)) {
+            const opt = document.createElement('option');
+            opt.value = String(stay);
+            opt.text = `${stay} {{ __('Days / أيام') }} (+${extra} {{ __('Extra') }})`;
+            sel.appendChild(opt);
+        }
+        sel.value = String(stay);
+        if (sel._filterControl) sel._filterControl.buildOptions();
+    }
+    updateEditStayDateAndBadge(stay, extra);
+}
+
+function adjustEditExtraDays(delta) {
+    const exEl = document.getElementById('editExtraDaysInput');
+    if (!exEl) return;
+    const next = Math.max(0, Math.min(90, (parseInt(exEl.value, 10) || 0) + delta));
+    exEl.value = next;
+    onEditExtraDaysChanged(next);
+}
+
+function updateEditStayDateAndBadge(stay, extra) {
+    const badge = document.getElementById('editStayBadge');
+    if (badge) {
+        badge.className = `badge extra-small ${extra > 0 ? 'bg-warning text-dark fw-bold' : 'bg-primary text-white'}`;
+        badge.innerText = extra > 0
+            ? `${stay} {{ __('Days') }} (+${extra} {{ __('Extra') }})`
+            : `${stay} {{ __('Days') }} ({{ __('Trip Default') }})`;
+    }
+    const retEl = document.getElementById('editCustomReturnDateInput');
+    if (retEl && editTripDepYmd) {
+        const p = editTripDepYmd.split('-');
+        if (p.length === 3) {
+            const d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+            d.setDate(d.getDate() + Math.max(0, stay - 1));
+            retEl.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
     }
 }
 

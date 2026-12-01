@@ -74,17 +74,31 @@ class TravelTripController extends Controller
         $trips = $query->paginate(12)->withQueryString();
 
         $isEmployee = !$this->canManageTrips();
+        $canViewAllBookings = auth()->user()->hasPermission('travel_bookings_view_all');
+        $currentEmp = \App\Models\Employee::where('user_id', auth()->id())->first();
         $employees = \App\Models\Employee::orderBy('name')->get();
+
+        $bookingsCountQuery = TravelBooking::forCurrentShop()->where('booking_status', 'confirmed');
+        if (!$canViewAllBookings) {
+            $userId = auth()->id();
+            $empId = $currentEmp?->id;
+            $bookingsCountQuery->where(function ($q) use ($userId, $empId) {
+                $q->where('created_by', $userId);
+                if ($empId) {
+                    $q->orWhere('employee_id', $empId);
+                }
+            });
+        }
 
         $stats = [
             'total_trips' => TravelTrip::forCurrentShop()->count(),
             'upcoming_trips' => TravelTrip::forCurrentShop()->activeUpcoming()->count(),
-            'total_bookings' => TravelBooking::forCurrentShop()->where('booking_status', 'confirmed')->count(),
-            'total_revenue' => $isEmployee ? 0 : TravelBooking::forCurrentShop()->where('booking_status', 'confirmed')->sum('total_amount'),
+            'total_bookings' => $bookingsCountQuery->count(),
+            'total_revenue' => ($isEmployee || !$canViewAllBookings) ? 0 : TravelBooking::forCurrentShop()->where('booking_status', 'confirmed')->sum('total_amount'),
             'available_seats' => TravelTrip::forCurrentShop()->activeUpcoming()->get()->sum(function ($t) { return $t->availableSeatsCount(); }),
         ];
 
-        return view('travel.trips.index', compact('trips', 'stats', 'employees', 'isEmployee'));
+        return view('travel.trips.index', compact('trips', 'stats', 'employees', 'isEmployee', 'canViewAllBookings'));
     }
 
     /**
@@ -189,6 +203,17 @@ class TravelTripController extends Controller
     }
 
     /**
+     * Check if a booking belongs to the currently authenticated employee.
+     */
+    private function isOwnBooking(?TravelBooking $booking, ?int $userId, ?int $empId): bool
+    {
+        if (!$booking || !$userId) {
+            return false;
+        }
+        return ((int) $booking->created_by === $userId) || ($empId && (int) $booking->employee_id === $empId);
+    }
+
+    /**
      * Display the specified trip with its interactive 49-bus seat layout.
      */
     public function show($id)
@@ -197,12 +222,31 @@ class TravelTripController extends Controller
             ->with(['confirmedBookings.customer', 'confirmedBookings.shop', 'creator', 'shop', 'employee'])
             ->findOrFail($id);
 
+        $userId = auth()->id();
+        $currentEmp = \App\Models\Employee::where('user_id', $userId)->first();
+        $empId = $currentEmp?->id;
+        $canViewAllBookings = auth()->user()->hasPermission('travel_bookings_view_all');
+
         $bookingsBySeat = $trip->confirmedBookings->keyBy('seat_number');
         $bookedSeats = $trip->bookedSeatNumbers();
-        $branchBreakdown = $trip->branchBreakdown();
+        $visibleBookings = $canViewAllBookings
+            ? $trip->confirmedBookings
+            : $trip->confirmedBookings->filter(fn($b) => $this->isOwnBooking($b, $userId, $empId));
+        $myBookingIds = $visibleBookings->pluck('id')->all();
+
+        $branchBreakdown = $canViewAllBookings ? $trip->branchBreakdown() : collect();
         $isEmployee = !$this->canManageTrips();
 
-        return view('travel.trips.show', compact('trip', 'bookingsBySeat', 'bookedSeats', 'branchBreakdown', 'isEmployee'));
+        return view('travel.trips.show', compact(
+            'trip',
+            'bookingsBySeat',
+            'bookedSeats',
+            'visibleBookings',
+            'myBookingIds',
+            'canViewAllBookings',
+            'branchBreakdown',
+            'isEmployee'
+        ));
     }
 
     /**
@@ -376,22 +420,33 @@ class TravelTripController extends Controller
         }
         $bookings = $trip->confirmedBookings->keyBy('seat_number');
 
+        $user = auth()->user();
+        $userId = $user?->id;
+        $currentEmp = $userId ? \App\Models\Employee::where('user_id', $userId)->first() : null;
+        $empId = $currentEmp?->id;
+        $canViewAllBookings = $user && $user->hasPermission('travel_bookings_view_all');
+
         $seats = [];
         $totalSeats = (int) $trip->total_seats;
 
         for ($i = 1; $i <= $totalSeats; $i++) {
             $booking = $bookings->get($i);
+            $isBooked = $booking !== null;
+            $isMine = $isBooked && $this->isOwnBooking($booking, $userId, $empId);
+            $canSeeDetails = $canViewAllBookings || $isMine;
+
             $seats[] = [
                 'seat_number' => $i,
                 'seat_class' => 'standard',
                 'seat_fare' => (float) $trip->price_without_hotel,
-                'is_booked' => $booking !== null,
-                'passenger_name' => $booking?->passenger_name,
-                'passenger_phone' => $booking?->passenger_phone,
-                'package_type' => $booking?->package_type,
-                'payment_status' => $booking?->payment_status,
-                'booking_ref' => $booking?->booking_reference,
-                'booking_id' => $booking?->id,
+                'is_booked' => $isBooked,
+                'is_mine' => $isMine,
+                'passenger_name' => $canSeeDetails ? $booking?->passenger_name : null,
+                'passenger_phone' => $canSeeDetails ? $booking?->passenger_phone : null,
+                'package_type' => $canSeeDetails ? $booking?->package_type : null,
+                'payment_status' => $canSeeDetails ? $booking?->payment_status : null,
+                'booking_ref' => $canSeeDetails ? $booking?->booking_reference : null,
+                'booking_id' => $canSeeDetails ? $booking?->id : null,
             ];
         }
 
@@ -407,6 +462,9 @@ class TravelTripController extends Controller
             'price_with_hotel' => (float)$trip->price_with_hotel,
             'departure_city' => $trip->departure_city,
             'destination_city' => $trip->destination_city,
+            'duration_days' => (int) ($trip->duration_days ?: 3),
+            'departure_date_ymd' => $trip->departure_date ? $trip->departure_date->format('Y-m-d') : null,
+            'return_date_ymd' => $trip->return_date ? $trip->return_date->format('Y-m-d') : null,
             'departure_date_formatted' => $trip->formattedDepartureWithDay(true),
             'return_date_formatted' => $trip->formattedReturnWithDay(true),
             'hotel_name' => $trip->hotel_name,
@@ -431,7 +489,14 @@ class TravelTripController extends Controller
             ->with(['confirmedBookings.shop', 'confirmedBookings.customer', 'creator', 'shop.setting'])
             ->findOrFail($id);
 
+        $user = auth()->user();
+        $canViewAllBookings = $user && $user->hasPermission('travel_bookings_view_all');
+        $currentEmp = $user ? \App\Models\Employee::where('user_id', $user->id)->first() : null;
+
         $bookings = $trip->confirmedBookings->sortBy('seat_number');
+        if (!$canViewAllBookings) {
+            $bookings = $bookings->filter(fn($b) => $this->isOwnBooking($b, $user?->id, $currentEmp?->id));
+        }
         $manifestType = request('type') === 'driver' ? 'driver' : 'office';
 
         return view('travel.trips.manifest', compact('trip', 'bookings', 'manifestType'));
@@ -450,7 +515,14 @@ class TravelTripController extends Controller
             ->with(['confirmedBookings.shop', 'confirmedBookings.customer', 'creator', 'shop.setting'])
             ->findOrFail($id);
 
+        $user = auth()->user();
+        $canViewAllBookings = $user && $user->hasPermission('travel_bookings_view_all');
+        $currentEmp = $user ? \App\Models\Employee::where('user_id', $user->id)->first() : null;
+
         $bookings = $trip->confirmedBookings->sortBy('seat_number');
+        if (!$canViewAllBookings) {
+            $bookings = $bookings->filter(fn($b) => $this->isOwnBooking($b, $user?->id, $currentEmp?->id));
+        }
         $manifestType = request('type') === 'driver' ? 'driver' : 'office';
 
         $mpdf = new \Mpdf\Mpdf([

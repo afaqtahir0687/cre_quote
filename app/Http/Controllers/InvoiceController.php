@@ -16,15 +16,65 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class InvoiceController extends Controller
 {
+    /**
+     * Check if current user is confined to their own invoices/bookings.
+     */
+    private function isRestrictedEmployee(): bool
+    {
+        $user = auth()->user();
+        if (!$user) {
+            return true;
+        }
+        return !$user->isSuperAdmin()
+            && !$user->isAdmin()
+            && !$user->isSupervisor()
+            && !$user->hasPermission('travel_bookings_view_all');
+    }
+
+    /**
+     * Ensure restricted employees can only access their own invoices.
+     */
+    private function authorizeInvoiceAccess(Invoice $invoice): void
+    {
+        if (!$this->isRestrictedEmployee()) {
+            return;
+        }
+
+        $userId = auth()->id();
+        $employee = \App\Models\Employee::where('user_id', $userId)->first();
+        $ownsByEmployee = $employee && (int) $invoice->employee_id === (int) $employee->id;
+        $ownsByTravelBooking = $invoice->travelBookings()
+            ->where(function ($q) use ($userId, $employee) {
+                $q->where('created_by', $userId);
+                if ($employee) {
+                    $q->orWhere('employee_id', $employee->id);
+                }
+            })
+            ->exists();
+
+        if (!$ownsByEmployee && !$ownsByTravelBooking) {
+            abort(403, __('Unauthorized action. You can only view your own invoices.'));
+        }
+    }
+
     public function index(\Illuminate\Http\Request $request)
     {
         $query = Invoice::with('customer', 'customerCompany', 'items', 'employee');
 
-        if (auth()->user()->role === 'employee') {
-            $employee = \App\Models\Employee::where('user_id', auth()->id())->first();
-            if ($employee) {
-                $query->where('employee_id', $employee->id);
-            }
+        if ($this->isRestrictedEmployee()) {
+            $userId = auth()->id();
+            $employee = \App\Models\Employee::where('user_id', $userId)->first();
+            $query->where(function ($q) use ($userId, $employee) {
+                if ($employee) {
+                    $q->where('employee_id', $employee->id);
+                }
+                $q->orWhereHas('travelBookings', function ($bq) use ($userId, $employee) {
+                    $bq->where('created_by', $userId);
+                    if ($employee) {
+                        $bq->orWhere('employee_id', $employee->id);
+                    }
+                });
+            });
         }
 
         if ($request->filled('search')) {
@@ -148,6 +198,7 @@ class InvoiceController extends Controller
 
     public function show(Invoice $invoice)
     {
+        $this->authorizeInvoiceAccess($invoice);
         $invoice->load('customer', 'customerCompany', 'items', 'payments', 'employee');
         $employees = \App\Models\Employee::orderBy('name')->get();
 
@@ -165,6 +216,7 @@ class InvoiceController extends Controller
 
     public function edit(Invoice $invoice)
     {
+        $this->authorizeInvoiceAccess($invoice);
         $invoice->load('items', 'customerCompany', 'employee');
         $customers = Customer::where('is_active', true)->with('companies')->latest()->get();
         $products = Product::with(['category', 'unit'])->orderBy('name')->get();
@@ -175,6 +227,7 @@ class InvoiceController extends Controller
 
     public function update(InvoiceRequest $request, Invoice $invoice)
     {
+        $this->authorizeInvoiceAccess($invoice);
         DB::transaction(function () use ($request, $invoice) {
             $data = $request->validated();
             // Multi-company fallback
@@ -241,6 +294,7 @@ class InvoiceController extends Controller
 
     public function destroy(Invoice $invoice)
     {
+        $this->authorizeInvoiceAccess($invoice);
         $invoiceNumber = $invoice->invoice_number;
         $customerName = $invoice->customer->name ?? 'Unknown';
 
@@ -268,6 +322,7 @@ class InvoiceController extends Controller
 
     public function downloadPdf(Invoice $invoice)
     {
+        $this->authorizeInvoiceAccess($invoice);
         if (request()->filled('lang')) {
             app()->setLocale(request('lang'));
         }

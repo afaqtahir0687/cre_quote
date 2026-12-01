@@ -163,6 +163,46 @@ class TravelBookingController extends Controller
     }
 
     /**
+     * Resolve stay_days, extra_days, and custom_return_date consistently for store & update.
+     */
+    private function resolveStayDuration(array $validated, ?TravelTrip $trip): array
+    {
+        if (($validated['journey_type'] ?? 'round_trip') === 'one_way') {
+            return [
+                'stay_days' => null,
+                'extra_days' => 0,
+                'custom_return_date' => null,
+            ];
+        }
+
+        $tripDays = (int) ($trip?->duration_days ?: 3);
+        $rawStay = isset($validated['stay_days']) && $validated['stay_days'] !== '' ? (int) $validated['stay_days'] : null;
+        $rawExtra = isset($validated['extra_days']) && $validated['extra_days'] !== '' ? max(0, (int) $validated['extra_days']) : 0;
+
+        if ($rawStay !== null && $rawStay > 0) {
+            $stayDays = $rawStay;
+            $extraDays = max(0, $stayDays - $tripDays);
+        } elseif ($rawExtra > 0) {
+            $extraDays = $rawExtra;
+            $stayDays = $tripDays + $extraDays;
+        } else {
+            $stayDays = $tripDays;
+            $extraDays = 0;
+        }
+
+        $customRet = !empty($validated['custom_return_date']) ? $validated['custom_return_date'] : null;
+        if (!$customRet && $stayDays !== $tripDays && $trip && $trip->departure_date) {
+            $customRet = $trip->departure_date->copy()->addDays(max(0, $stayDays - 1))->format('Y-m-d');
+        }
+
+        return [
+            'stay_days' => $stayDays,
+            'extra_days' => $extraDays,
+            'custom_return_date' => $customRet,
+        ];
+    }
+
+    /**
      * Store a newly created passenger booking.
      */
     public function store(Request $request)
@@ -205,6 +245,9 @@ class TravelBookingController extends Controller
             'return_dropoff_location' => 'nullable|string|max:150',
             'journey_type' => 'required|in:round_trip,one_way',
             'one_way_direction' => 'nullable|in:outbound,return',
+            'stay_days' => 'nullable|integer|min:1|max:90',
+            'extra_days' => 'nullable|integer|min:0|max:90',
+            'custom_return_date' => 'nullable|date',
             'employee_id' => 'nullable|exists:employees,id',
             'salesman_name' => 'nullable|string|max:100',
             'salesman_phone' => 'nullable|string|max:50',
@@ -267,6 +310,11 @@ class TravelBookingController extends Controller
                     'date' => $trip->departure_date ? $trip->departure_date->format('d M Y') : '',
                 ]));
         }
+
+        $stayData = $this->resolveStayDuration($validated, $trip);
+        $validated['stay_days'] = $stayData['stay_days'];
+        $validated['extra_days'] = $stayData['extra_days'];
+        $validated['custom_return_date'] = $stayData['custom_return_date'];
 
         // 1. Strict anti-collision check: prevent double booking of ANY selected seat on this trip
         $collisions = TravelBooking::where('travel_trip_id', $trip->id)
@@ -499,6 +547,9 @@ class TravelBookingController extends Controller
                         'return_dropoff_location' => $pRetDrop,
                         'journey_type' => $validated['journey_type'] ?? 'round_trip',
                         'one_way_direction' => ($validated['journey_type'] ?? 'round_trip') === 'one_way' ? ($validated['one_way_direction'] ?? 'outbound') : null,
+                        'stay_days' => $validated['stay_days'],
+                        'extra_days' => $validated['extra_days'],
+                        'custom_return_date' => $validated['custom_return_date'],
                         'employee_id' => $validated['employee_id'] ?? null,
                         'salesman_name' => $validated['salesman_name'] ?? null,
                         'salesman_phone' => $validated['salesman_phone'] ?? null,
@@ -685,6 +736,9 @@ class TravelBookingController extends Controller
             'return_dropoff_location' => 'nullable|string|max:150',
             'journey_type' => 'required|in:round_trip,one_way',
             'one_way_direction' => 'nullable|in:outbound,return',
+            'stay_days' => 'nullable|integer|min:1|max:90',
+            'extra_days' => 'nullable|integer|min:0|max:90',
+            'custom_return_date' => 'nullable|date',
             'employee_id' => 'nullable|exists:employees,id',
             'salesman_name' => 'nullable|string|max:100',
             'salesman_phone' => 'nullable|string|max:50',
@@ -811,6 +865,14 @@ class TravelBookingController extends Controller
             $validated['hotel_address'] = null;
             $validated['hotel_city'] = null;
             $validated['room_type'] = null;
+        }
+
+        $stayData = $this->resolveStayDuration($validated, $booking->trip);
+        $validated['stay_days'] = $stayData['stay_days'];
+        $validated['extra_days'] = $stayData['extra_days'];
+        $validated['custom_return_date'] = $stayData['custom_return_date'];
+        if (($validated['journey_type'] ?? 'round_trip') !== 'one_way') {
+            $validated['one_way_direction'] = null;
         }
 
         $booking->update($validated);

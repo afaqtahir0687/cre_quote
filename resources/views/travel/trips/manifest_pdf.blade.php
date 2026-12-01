@@ -231,7 +231,7 @@
                             $nat = substr($nat, 0, 3);
                         }
 
-                        $dayTag = $b->isOneWay() ? '1-WAY' : (($trip->duration_days ?: 3) . 'D');
+                        $dayTag = $b->isOneWay() ? '1-WAY' : ($b->effective_duration_days . 'D');
                         $loc = $b->pickup_location ?: ($b->shop?->name ?: 'OFFICE');
                         $drop = $b->dropoff_location ?: '';
                         $retDrop = $b->return_dropoff_location ?: '';

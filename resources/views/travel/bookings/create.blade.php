@@ -543,6 +543,87 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Passenger Stay Duration & Extra Days (Round-Trip) -->
+                    @php
+                        $baseTripDays = (int) ($selectedTrip?->duration_days ?: 3);
+                        $initStayDays = (int) old('stay_days', $baseTripDays);
+                        $initExtraDays = (int) old('extra_days', max(0, $initStayDays - $baseTripDays));
+                        $stayDayOptions = array_unique(array_merge(range(1, 30), [35, 40, 45, 60]));
+                        if ($initStayDays > 0 && !in_array($initStayDays, $stayDayOptions, true)) {
+                            $stayDayOptions[] = $initStayDays;
+                        }
+                        sort($stayDayOptions);
+                    @endphp
+                    <div id="stayDurationSection" class="mt-3 p-3 rounded-3 border" style="background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%); border-color: #93c5fd !important; {{ $jType === 'one_way' ? 'display: none;' : '' }}">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <label class="form-label fw-bold text-dark small mb-0 d-flex align-items-center gap-1">
+                                <i class="fas fa-calendar-plus text-primary"></i> {{ __('Passenger Stay Duration & Extra Days (مدة الإقامة والأيام الإضافية)') }}
+                            </label>
+                            <span class="badge bg-primary text-white extra-small px-2 py-1" id="stayDurationSummaryBadge">
+                                {{ $initStayDays }} {{ __('Days') }}{{ $initExtraDays > 0 ? ' (+' . $initExtraDays . ' ' . __('Extra') . ')' : ' (' . __('Trip Default') . ')' }}
+                            </span>
+                        </div>
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold text-dark extra-small mb-1">
+                                    <i class="fas fa-list-ol text-primary me-1"></i>{{ __('Select Stay Days (عدد الأيام) *') }}
+                                </label>
+                                <select name="stay_days" id="stayDaysSelect" class="form-select form-select-sm fw-bold" onchange="onStayDaysDropdownChanged(this.value)">
+                                    @foreach($stayDayOptions as $dOpt)
+                                        <option value="{{ $dOpt }}" {{ $initStayDays === $dOpt ? 'selected' : '' }}>
+                                            @if($dOpt === $baseTripDays)
+                                                {{ $dOpt }} {{ __('Days / أيام (Trip Default)') }}
+                                            @elseif($dOpt > $baseTripDays)
+                                                {{ $dOpt }} {{ __('Days / أيام') }} (+{{ $dOpt - $baseTripDays }} {{ __('Extra') }})
+                                            @else
+                                                {{ $dOpt }} {{ $dOpt === 1 ? __('Day / يوم') : __('Days / أيام') }}
+                                            @endif
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold text-dark extra-small mb-1">
+                                    <i class="fas fa-plus-circle text-success me-1"></i>{{ __('Extra Days (أيام إضافية)') }}
+                                </label>
+                                <div class="input-group input-group-sm">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="adjustExtraDays(-1)"><i class="fas fa-minus"></i></button>
+                                    <input type="number" name="extra_days" id="extraDaysInput" class="form-control text-center fw-bold font-monospace" min="0" max="90" value="{{ $initExtraDays }}" oninput="onExtraDaysManualInput(this.value)">
+                                    <button type="button" class="btn btn-outline-primary" onclick="adjustExtraDays(1)"><i class="fas fa-plus"></i></button>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold text-dark extra-small mb-1">
+                                    <i class="fas fa-plane-arrival text-danger me-1"></i>{{ __('Return Date (تاريخ العودة)') }}
+                                </label>
+                                <input type="date" name="custom_return_date" id="customReturnDateInput" class="form-control form-control-sm fw-bold" value="{{ old('custom_return_date') }}" onchange="onCustomReturnDateChanged(this.value)">
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mt-2 pt-2 border-top align-items-center">
+                            <div class="col-md-7">
+                                <div class="d-flex flex-wrap align-items-center gap-1">
+                                    <span class="extra-small text-muted fw-semibold me-1"><i class="fas fa-bolt text-warning me-1"></i>{{ __('Quick Days:') }}</span>
+                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 extra-small" onclick="setExtraDaysQuick(0)">{{ __('Trip Default') }}</button>
+                                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 extra-small" onclick="setStayDaysExact(5)">5 {{ __('Days') }}</button>
+                                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 extra-small" onclick="setStayDaysExact(7)">7 {{ __('Days') }}</button>
+                                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 extra-small" onclick="setStayDaysExact(10)">10 {{ __('Days') }}</button>
+                                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 extra-small" onclick="setStayDaysExact(14)">14 {{ __('Days') }}</button>
+                                </div>
+                                <div class="extra-small text-primary fw-semibold mt-1" id="stayReturnPreviewText"></div>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label fw-bold text-dark extra-small mb-1">
+                                    <i class="fas fa-coins text-warning me-1"></i>{{ __('Extra Days Charge / Manual Fee (رسوم إضافية)') }}
+                                </label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-warning-subtle text-dark fw-bold">{{ currency_symbol() }}</span>
+                                    <input type="number" step="0.01" min="0" id="extraDaysChargeInput" class="form-control font-monospace fw-bold" value="{{ old('extra_charges', '0.00') }}" placeholder="0.00" oninput="syncExtraChargeFromTop(this.value)">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="row g-3 mb-3">
@@ -675,10 +756,10 @@
                     </div>
 
                     <div class="col-md-4">
-                        <label class="form-label fw-bold text-dark small">{{ __('Extra / Pickup Charges') }}</label>
+                        <label class="form-label fw-bold text-dark small">{{ __('Extra Days / Pickup Charges') }}</label>
                         <div class="input-group">
                             <span class="input-group-text bg-light fw-bold">{{ currency_symbol() }}</span>
-                            <input type="number" step="0.01" name="extra_charges" id="extraChargesInput" class="form-control" value="{{ old('extra_charges', '0.00') }}" oninput="recalcBooking()">
+                            <input type="number" step="0.01" min="0" name="extra_charges" id="extraChargesInput" class="form-control" value="{{ old('extra_charges', '0.00') }}" oninput="syncExtraChargeFromBottom(this.value); recalcBooking()">
                         </div>
                     </div>
 
@@ -714,6 +795,7 @@
                                 <label class="form-label fw-bold text-dark small mb-0">{{ __('Paid Amount (Cash In Hand / Card) *') }}</label>
                                 <div class="btn-group btn-group-sm" role="group">
                                     <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size: 0.70rem;" onclick="setPaidZero()">{{ __('0 / Unpaid') }}</button>
+                                    <button type="button" class="btn btn-xs btn-outline-warning py-0 px-2" style="font-size: 0.70rem;" onclick="setPaidHalf()">50%</button>
                                     <button type="button" class="btn btn-xs btn-outline-success py-0 px-2" style="font-size: 0.70rem;" onclick="setPaidFull()">{{ __('Full Paid') }}</button>
                                 </div>
                             </div>
@@ -1315,6 +1397,8 @@
                 currentTripData = data;
                 renderBusSeats(data);
                 startLiveSeatSync(tripId);
+                syncStayDurationForTrip(data, !window._initialTripLoaded);
+                window._initialTripLoaded = true;
 
                 // Update default fares
                 const pkgType = document.querySelector('input[name="package_type"]:checked')?.value || 'with_hotel';
@@ -1396,7 +1480,9 @@
                 btn.classList.remove('seat-state-free', 'seat-state-selected');
                 btn.classList.add('seat-state-booked');
                 btn.disabled = true;
-                btn.title = `{{ __("Seat") }} #${s.seat_number} - {{ __("Booked by") }} ${s.passenger_name || 'Counter'}`;
+                btn.title = s.passenger_name
+                    ? `{{ __("Seat") }} #${s.seat_number} - {{ __("Booked by") }} ${s.passenger_name}`
+                    : `{{ __("Seat") }} #${s.seat_number} - {{ __("Reserved / Occupied") }}`;
                 btn.innerHTML = `<span>${s.seat_number}</span><i class="fas fa-lock" style="font-size: 0.6rem;"></i>`;
                 btn.onclick = null;
 
@@ -1524,7 +1610,9 @@
         if (isBooked) {
             btn.classList.add('seat-state-booked');
             btn.disabled = true;
-            btn.title = `{{ __("Seat") }} #${seatNum} - {{ __("Booked by") }} ${seatInfo.passenger_name}`;
+            btn.title = seatInfo.passenger_name
+                ? `{{ __("Seat") }} #${seatNum} - {{ __("Booked by") }} ${seatInfo.passenger_name}`
+                : `{{ __("Seat") }} #${seatNum} - {{ __("Reserved / Occupied") }}`;
             btn.innerHTML = `<span>${seatNum}</span><i class="fas fa-lock" style="font-size: 0.6rem;"></i>`;
         } else if (currentTripData && currentTripData.is_past) {
             btn.classList.add('seat-state-booked');
@@ -1599,7 +1687,7 @@
             }).join(' ');
             displayEl.innerHTML = badges;
             badgeEl.style.display = 'inline-block';
-            badgeCount.innerText = selectedSeats.length + ' ' + (selectedSeats.length === 1 ? '{{ __("1 Seat Selected") }}' : '{{ __("seats selected") }}');
+            badgeCount.innerText = selectedSeats.length + ' ' + (selectedSeats.length === 1 ? '{{ __("Seat Selected") }}' : '{{ __("seats selected") }}');
             if (clearBtn) clearBtn.style.display = 'inline-block';
         }
 
@@ -1705,12 +1793,14 @@
 
     function onJourneyTypeChanged(type) {
         const dirSec = document.getElementById('oneWayDirectionSection');
+        const staySec = document.getElementById('stayDurationSection');
         const retSec = document.getElementById('returnDropoffGroup');
         const lblRound = document.getElementById('labelRoundTrip');
         const lblOne = document.getElementById('labelOneWay');
 
         if (type === 'one_way') {
             if (dirSec) dirSec.style.display = 'block';
+            if (staySec) staySec.style.display = 'none';
             if (retSec) retSec.style.display = 'none';
             if (lblOne) lblOne.classList.add('border-info', 'bg-info-subtle');
             if (lblRound) lblRound.classList.remove('border-primary', 'bg-primary-subtle');
@@ -1726,6 +1816,7 @@
             }
         } else {
             if (dirSec) dirSec.style.display = 'none';
+            if (staySec) staySec.style.display = 'block';
             if (retSec) retSec.style.display = 'block';
             if (lblRound) lblRound.classList.add('border-primary', 'bg-primary-subtle');
             if (lblOne) lblOne.classList.remove('border-info', 'bg-info-subtle');
@@ -1872,6 +1963,267 @@
         }
 
         recalcBooking();
+    }
+
+    function setPaidZero() {
+        const paid = document.getElementById('paidAmountInput');
+        if (paid) {
+            paid.value = '0.00';
+            paid.dataset.userEdited = 'true';
+            recalcBooking();
+        }
+    }
+
+    function setPaidHalf() {
+        const paid = document.getElementById('paidAmountInput');
+        if (paid) {
+            const total = getBookingGrossTotal();
+            paid.value = (total * 0.5).toFixed(2);
+            paid.dataset.userEdited = 'true';
+            recalcBooking();
+        }
+    }
+
+    function setPaidFull() {
+        const paid = document.getElementById('paidAmountInput');
+        if (paid) {
+            const total = getBookingGrossTotal();
+            paid.value = total.toFixed(2);
+            paid.dataset.userEdited = 'true';
+            recalcBooking();
+        }
+    }
+
+    function getBookingGrossTotal() {
+        const travelFare = parseFloat(document.getElementById('travelFareInput')?.value) || 0;
+        const hotelExpense = parseFloat(document.getElementById('hotelExpenseInput')?.value) || 0;
+        const extraCharges = parseFloat(document.getElementById('extraChargesInput')?.value) || 0;
+        const discount = parseFloat(document.getElementById('discountInput')?.value) || 0;
+        const taxAmount = parseFloat(document.getElementById('taxInput')?.value) || 0;
+        return Math.max(0, (travelFare + hotelExpense + extraCharges - discount + taxAmount));
+    }
+
+    function syncExtraChargeFromTop(val) {
+        const bottom = document.getElementById('extraChargesInput');
+        const num = parseFloat(val);
+        if (bottom && !bottom.matches(':focus')) {
+            bottom.value = (isNaN(num) || num < 0) ? '0.00' : num.toFixed(2);
+        }
+        recalcBooking();
+    }
+
+    function syncExtraChargeFromBottom(val) {
+        const top = document.getElementById('extraDaysChargeInput');
+        const num = parseFloat(val);
+        if (top && !top.matches(':focus')) {
+            top.value = (isNaN(num) || num < 0) ? '0.00' : num.toFixed(2);
+        }
+    }
+
+    function getActiveTripBaseDays() {
+        if (currentTripData && currentTripData.duration_days) {
+            return parseInt(currentTripData.duration_days, 10) || 3;
+        }
+        const sel = document.getElementById('tripSelect');
+        const opt = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+        return parseInt(opt?.dataset?.duration || 3, 10) || 3;
+    }
+
+    function getActiveTripDepDateYmd() {
+        if (currentTripData && currentTripData.departure_date_ymd) {
+            return currentTripData.departure_date_ymd;
+        }
+        const sel = document.getElementById('tripSelect');
+        const opt = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+        return opt?.dataset?.departureDate || '';
+    }
+
+    function syncStayDurationForTrip(data, isInitialLoad) {
+        const select = document.getElementById('stayDaysSelect');
+        if (!select) return;
+
+        const baseDays = parseInt(data?.duration_days || getActiveTripBaseDays(), 10) || 3;
+        const oldStay = @json(old('stay_days'));
+
+        // Rebuild option labels dynamically so Trip Default & (+X Extra) reflect selected trip
+        Array.from(select.options).forEach(function(opt) {
+            const d = parseInt(opt.value, 10);
+            if (isNaN(d)) return;
+            if (d === baseDays) {
+                opt.text = `${d} {{ __('Days / أيام (Trip Default)') }}`;
+            } else if (d > baseDays) {
+                opt.text = `${d} {{ __('Days / أيام') }} (+${d - baseDays} {{ __('Extra') }})`;
+            } else {
+                opt.text = `${d} ${d === 1 ? '{{ __('Day / يوم') }}' : '{{ __('Days / أيام') }}'}`;
+            }
+        });
+
+        let targetDays = baseDays;
+        if (isInitialLoad && oldStay) {
+            targetDays = parseInt(oldStay, 10) || baseDays;
+        }
+        ensureStayOptionExists(select, targetDays, baseDays);
+        select.value = String(targetDays);
+        if (select._filterControl) {
+            select._filterControl.buildOptions();
+        }
+
+        const extraInput = document.getElementById('extraDaysInput');
+        if (extraInput) {
+            extraInput.value = Math.max(0, targetDays - baseDays);
+        }
+        updateStayReturnPreview(targetDays);
+    }
+
+    function ensureStayOptionExists(select, days, baseDays) {
+        if (!select) return;
+        const exists = Array.from(select.options).some(o => parseInt(o.value, 10) === days);
+        if (!exists && days > 0) {
+            const opt = document.createElement('option');
+            opt.value = String(days);
+            if (days === baseDays) {
+                opt.text = `${days} {{ __('Days / أيام (Trip Default)') }}`;
+            } else if (days > baseDays) {
+                opt.text = `${days} {{ __('Days / أيام') }} (+${days - baseDays} {{ __('Extra') }})`;
+            } else {
+                opt.text = `${days} {{ __('Days / أيام') }}`;
+            }
+            select.appendChild(opt);
+        }
+    }
+
+    function onStayDaysDropdownChanged(val) {
+        const stayDays = Math.max(1, parseInt(val, 10) || getActiveTripBaseDays());
+        const baseDays = getActiveTripBaseDays();
+        const extra = Math.max(0, stayDays - baseDays);
+
+        const extraInput = document.getElementById('extraDaysInput');
+        if (extraInput) extraInput.value = extra;
+
+        updateStayReturnPreview(stayDays);
+    }
+
+    function onExtraDaysManualInput(val) {
+        const extra = Math.max(0, parseInt(val, 10) || 0);
+        const baseDays = getActiveTripBaseDays();
+        const stayDays = baseDays + extra;
+
+        const select = document.getElementById('stayDaysSelect');
+        if (select) {
+            ensureStayOptionExists(select, stayDays, baseDays);
+            select.value = String(stayDays);
+            if (select._filterControl) {
+                select._filterControl.buildOptions();
+            }
+        }
+        updateStayReturnPreview(stayDays);
+    }
+
+    function adjustExtraDays(delta) {
+        const extraInput = document.getElementById('extraDaysInput');
+        if (!extraInput) return;
+        const cur = parseInt(extraInput.value, 10) || 0;
+        const next = Math.max(0, Math.min(90, cur + delta));
+        extraInput.value = next;
+        onExtraDaysManualInput(next);
+    }
+
+    function setExtraDaysQuick(extra) {
+        const extraInput = document.getElementById('extraDaysInput');
+        if (extraInput) {
+            extraInput.value = Math.max(0, extra);
+            onExtraDaysManualInput(extra);
+        }
+    }
+
+    function setStayDaysExact(days) {
+        const select = document.getElementById('stayDaysSelect');
+        const baseDays = getActiveTripBaseDays();
+        if (select) {
+            ensureStayOptionExists(select, days, baseDays);
+            select.value = String(days);
+            if (select._filterControl) {
+                select._filterControl.buildOptions();
+            }
+            onStayDaysDropdownChanged(days);
+        }
+    }
+
+    function onCustomReturnDateChanged(dateVal) {
+        const depYmd = getActiveTripDepDateYmd();
+        if (!depYmd || !dateVal) return;
+
+        const dParts = depYmd.split('-');
+        const rParts = dateVal.split('-');
+        if (dParts.length === 3 && rParts.length === 3) {
+            const depDate = new Date(parseInt(dParts[0], 10), parseInt(dParts[1], 10) - 1, parseInt(dParts[2], 10));
+            const retDate = new Date(parseInt(rParts[0], 10), parseInt(rParts[1], 10) - 1, parseInt(rParts[2], 10));
+            const diffDays = Math.round((retDate - depDate) / (1000 * 60 * 60 * 24));
+            if (diffDays >= 0) {
+                const stayDays = Math.min(90, Math.max(1, diffDays + 1));
+                const baseDays = getActiveTripBaseDays();
+                const select = document.getElementById('stayDaysSelect');
+                if (select) {
+                    ensureStayOptionExists(select, stayDays, baseDays);
+                    select.value = String(stayDays);
+                    if (select._filterControl) {
+                        select._filterControl.buildOptions();
+                    }
+                }
+                const extraInput = document.getElementById('extraDaysInput');
+                if (extraInput) extraInput.value = Math.max(0, stayDays - baseDays);
+                updateStayReturnPreview(stayDays, dateVal);
+            }
+        }
+    }
+
+    function updateStayReturnPreview(stayDays, overrideRetYmd = null) {
+        const baseDays = getActiveTripBaseDays();
+        const extra = Math.max(0, stayDays - baseDays);
+        const badge = document.getElementById('stayDurationSummaryBadge');
+        if (badge) {
+            if (extra > 0) {
+                badge.className = 'badge bg-warning text-dark extra-small px-2 py-1 fw-bold';
+                badge.innerText = `${stayDays} {{ __('Days') }} (+${extra} {{ __('Extra Days') }})`;
+            } else {
+                badge.className = 'badge bg-primary text-white extra-small px-2 py-1';
+                badge.innerText = `${stayDays} {{ __('Days') }} ({{ __('Trip Default') }})`;
+            }
+        }
+
+        const depYmd = getActiveTripDepDateYmd();
+        const retInput = document.getElementById('customReturnDateInput');
+        const previewEl = document.getElementById('stayReturnPreviewText');
+
+        let retYmd = overrideRetYmd;
+        if (!retYmd && depYmd) {
+            const parts = depYmd.split('-');
+            if (parts.length === 3) {
+                const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+                d.setDate(d.getDate() + Math.max(0, stayDays - 1));
+                const yyyy = d.getFullYear();
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const dd = String(d.getDate()).padStart(2, '0');
+                retYmd = `${yyyy}-${mm}-${dd}`;
+            }
+        }
+
+        if (retInput && retYmd && !overrideRetYmd) {
+            retInput.value = retYmd;
+        }
+
+        if (previewEl && retYmd) {
+            const rParts = retYmd.split('-');
+            if (rParts.length === 3) {
+                const rd = new Date(parseInt(rParts[0], 10), parseInt(rParts[1], 10) - 1, parseInt(rParts[2], 10));
+                const dayNamesEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                const dayNamesAr = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                const idx = rd.getDay();
+                const fmtDate = `${dayNamesEn[idx]} (${dayNamesAr[idx]}), ${String(rd.getDate()).padStart(2, '0')} ${months[rd.getMonth()]} ${rd.getFullYear()}`;
+                previewEl.innerHTML = `<i class="fas fa-calendar-check text-success me-1"></i>{{ __('Passenger Return:') }} <strong>${fmtDate}</strong>`;
+            }
+        }
     }
 
     function recalcBooking() {

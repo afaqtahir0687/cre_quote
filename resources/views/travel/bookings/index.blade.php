@@ -353,6 +353,14 @@
                             </div>
                             <div class="mt-1 d-flex align-items-center gap-1 flex-wrap">
                                 {!! $booking->journeyTypeBadge() !!}
+                                @if(!$booking->isOneWay())
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle extra-small fw-bold">
+                                        {{ $booking->effective_duration_days }}D
+                                        @if($booking->effective_extra_days > 0)
+                                            (+{{ $booking->effective_extra_days }} {{ __('Extra') }})
+                                        @endif
+                                    </span>
+                                @endif
                                 @if($booking->dropoff_location)
                                     <span class="badge bg-light text-secondary border extra-small" title="{{ __('Drop-off Point') }}">
                                         <i class="fas fa-map-marker-alt text-danger me-1"></i>{{ $booking->dropoff_location }}

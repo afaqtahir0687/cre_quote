@@ -25,8 +25,8 @@ class DashboardController extends Controller
 
         $setting = current_setting();
         $currentShop = current_shop();
-        
-        if ($user->isSuperAdmin() || $user->isAdmin()) {
+
+        if ($user->isSuperAdmin() || $user->isAdmin() || $user->isSupervisor() || $user->hasPermission('travel_bookings_view_all')) {
             // Discounts across models
             $invoiceDiscount = (float) Invoice::where('status', '!=', 'Cancelled')->sum('total_discount');
             $jobOrderDiscount = (float) JobOrder::whereNull('invoice_id')->where('status', '!=', 'cancelled')->sum('total_discount');
@@ -112,6 +112,16 @@ class DashboardController extends Controller
             if (shop_has_module('travel_tourism')) {
                 $tripsQuery = \App\Models\TravelTrip::forCurrentShop();
                 $bookingsQuery = \App\Models\TravelBooking::forCurrentShop();
+                $canViewAllTravel = $user->hasPermission('travel_bookings_view_all');
+                if (!$canViewAllTravel) {
+                    $empId = $user->employee?->id;
+                    $bookingsQuery->where(function ($q) use ($user, $empId) {
+                        $q->where('created_by', $user->id);
+                        if ($empId) {
+                            $q->orWhere('employee_id', $empId);
+                        }
+                    });
+                }
 
                 $totalTrips = (clone $tripsQuery)->count();
                 $upcomingTrips = (clone $tripsQuery)->whereIn('status', ['upcoming', 'ongoing'])->count();
@@ -177,13 +187,13 @@ class DashboardController extends Controller
                 'recentBookings'
             ));
         } else {
-            // Employee dashboard - show their own data within their shop
+            // Employee dashboard - show ONLY their own data within their shop
             $employee = \App\Models\Employee::where('user_id', $user->id)->first();
             $employeeId = $employee ? $employee->id : null;
             
-            $invoiceDiscount = (float) Invoice::where('status', '!=', 'Cancelled')->sum('total_discount');
-            $jobOrderDiscount = (float) JobOrder::whereNull('invoice_id')->where('status', '!=', 'cancelled')->sum('total_discount');
-            $quoteDiscount = (float) Quote::where('status', '!=', 'Accepted')->sum('total_discount');
+            $invoiceDiscount = $employeeId ? (float) Invoice::where('employee_id', $employeeId)->where('status', '!=', 'Cancelled')->sum('total_discount') : 0;
+            $jobOrderDiscount = $employeeId ? (float) JobOrder::where('employee_id', $employeeId)->whereNull('invoice_id')->where('status', '!=', 'cancelled')->sum('total_discount') : 0;
+            $quoteDiscount = $employeeId ? (float) Quote::where('employee_id', $employeeId)->where('status', '!=', 'Accepted')->sum('total_discount') : 0;
             $totalCustomerDiscount = $invoiceDiscount + $jobOrderDiscount + $quoteDiscount;
 
             $stats = [
@@ -195,10 +205,35 @@ class DashboardController extends Controller
                 'total_invoices_amount' => $employeeId ? Invoice::where('employee_id', $employeeId)->where('status', '!=', 'Cancelled')->sum('grand_total') : 0,
             ];
             
-            $recentQuotes = Quote::with('customer')->where('employee_id', $employeeId)->latest('id')->take(5)->get();
-            $recentJobOrders = JobOrder::with('customer')->where('employee_id', $employeeId)->latest('id')->take(5)->get();
+            $recentQuotes = $employeeId ? Quote::with('customer')->where('employee_id', $employeeId)->latest('id')->take(5)->get() : collect();
+            $recentJobOrders = $employeeId ? JobOrder::with('customer')->where('employee_id', $employeeId)->latest('id')->take(5)->get() : collect();
+
+            $myTravelStats = null;
+            $myRecentBookings = collect();
+            if (shop_has_module('travel_tourism')) {
+                $myBookingsQuery = \App\Models\TravelBooking::forCurrentShop()->where(function ($q) use ($user, $employeeId) {
+                    $q->where('created_by', $user->id);
+                    if ($employeeId) {
+                        $q->orWhere('employee_id', $employeeId);
+                    }
+                });
+
+                $myTravelStats = [
+                    'total_bookings' => (clone $myBookingsQuery)->count(),
+                    'confirmed_bookings' => (clone $myBookingsQuery)->where('booking_status', 'confirmed')->count(),
+                    'travel_revenue' => (float) (clone $myBookingsQuery)->where('booking_status', 'confirmed')->sum('total_amount'),
+                    'travel_paid' => (float) (clone $myBookingsQuery)->where('booking_status', 'confirmed')->sum('paid_amount'),
+                    'travel_pending' => (float) (clone $myBookingsQuery)->where('booking_status', 'confirmed')->sum('balance_due'),
+                ];
+
+                $myRecentBookings = (clone $myBookingsQuery)
+                    ->with(['trip'])
+                    ->latest('id')
+                    ->take(6)
+                    ->get();
+            }
             
-            return view('employee.dashboard', compact('stats', 'recentQuotes', 'recentJobOrders', 'setting', 'currentShop'));
+            return view('employee.dashboard', compact('stats', 'recentQuotes', 'recentJobOrders', 'setting', 'currentShop', 'myTravelStats', 'myRecentBookings'));
         }
     }
 }

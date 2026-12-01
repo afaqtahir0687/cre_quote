@@ -26,6 +26,9 @@ class TravelBooking extends Model
         'return_dropoff_location',
         'journey_type',
         'one_way_direction',
+        'stay_days',
+        'extra_days',
+        'custom_return_date',
         'salesman_name',
         'salesman_phone',
         'seat_number',
@@ -56,6 +59,9 @@ class TravelBooking extends Model
 
     protected $casts = [
         'seat_number' => 'integer',
+        'stay_days' => 'integer',
+        'extra_days' => 'integer',
+        'custom_return_date' => 'date',
         'nights_count' => 'integer',
         'makkah_nights' => 'integer',
         'madinah_nights' => 'integer',
@@ -251,6 +257,52 @@ class TravelBooking extends Model
     public function isRoundTrip(): bool
     {
         return $this->journey_type !== 'one_way';
+    }
+
+    /**
+     * Effective total stay duration in days for this passenger booking.
+     */
+    public function getEffectiveDurationDaysAttribute(): int
+    {
+        if (!empty($this->stay_days) && (int) $this->stay_days > 0) {
+            return (int) $this->stay_days;
+        }
+        $tripDays = (int) ($this->trip?->duration_days ?: 3);
+        $extra = max(0, (int) ($this->extra_days ?? 0));
+        return max(1, $tripDays + $extra);
+    }
+
+    /**
+     * Effective extra days beyond the trip's base duration.
+     */
+    public function getEffectiveExtraDaysAttribute(): int
+    {
+        if ((int) ($this->extra_days ?? 0) > 0) {
+            return (int) $this->extra_days;
+        }
+        if (!empty($this->stay_days) && $this->trip && $this->trip->duration_days) {
+            return max(0, (int) $this->stay_days - (int) $this->trip->duration_days);
+        }
+        return 0;
+    }
+
+    /**
+     * Effective return date for this passenger (custom or calculated from stay_days).
+     */
+    public function getEffectiveReturnDateAttribute()
+    {
+        if (!empty($this->custom_return_date)) {
+            return $this->custom_return_date;
+        }
+        if ($this->trip && $this->trip->departure_date) {
+            $effDays = $this->effective_duration_days;
+            $tripDays = (int) ($this->trip->duration_days ?: 3);
+            if ($effDays !== $tripDays || $this->effective_extra_days > 0 || !$this->trip->return_date) {
+                return $this->trip->departure_date->copy()->addDays(max(0, $effDays - 1));
+            }
+            return $this->trip->return_date;
+        }
+        return $this->trip?->return_date;
     }
 
     /**

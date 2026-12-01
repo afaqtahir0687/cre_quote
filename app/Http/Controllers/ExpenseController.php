@@ -14,8 +14,50 @@ use Carbon\Carbon;
 class ExpenseController extends Controller
 {
     /**
+     * Whether user can view all expenses across office/branches (Admin / Supervisor).
+     */
+    protected function canViewAllExpenses($user): bool
+    {
+        return $user->isSuperAdmin()
+            || $user->isAdmin()
+            || $user->hasPermission('travel_daily_report_all')
+            || $user->hasPermission('travel_bookings_view_all');
+    }
+
+    /**
+     * Scope query strictly to the current employee's own expenses.
+     */
+    protected function applyOwnExpenseScope($query, $user)
+    {
+        $empId = $user->employee?->id;
+        return $query->where(function ($q) use ($user, $empId) {
+            $q->where('user_id', $user->id);
+            if ($empId) {
+                $q->orWhere('employee_id', $empId);
+            }
+        });
+    }
+
+    /**
+     * Verify employee owns the expense (unless user can view all expenses).
+     */
+    protected function authorizeExpenseOwnership(Expense $expense, $user): void
+    {
+        if ($this->canViewAllExpenses($user)) {
+            return;
+        }
+        $empId = $user->employee?->id;
+        $owns = ((int) $expense->user_id === (int) $user->id)
+            || ($empId && (int) $expense->employee_id === (int) $empId);
+
+        if (!$owns) {
+            abort(403, __('Unauthorized action. You can only access your own expense records.'));
+        }
+    }
+
+    /**
      * Resolve the allowed shop IDs for the current user.
-     * Admin: sees all offices/branches under their business account.
+     * Admin / Supervisor: sees all offices/branches under their business account.
      * Employee: sees strictly their assigned shop/office.
      */
     protected function getAllowedShopIds($user): array
@@ -33,7 +75,7 @@ class ExpenseController extends Controller
             return $user->shop_id ? [$user->shop_id] : [];
         }
 
-        if ($user->isAdmin()) {
+        if ($this->canViewAllExpenses($user)) {
             return $userShop->allBranchAndParentShopIds();
         }
 
@@ -48,11 +90,15 @@ class ExpenseController extends Controller
     {
         $user = auth()->user();
         $allowedShopIds = $this->getAllowedShopIds($user);
-        $isAdmin = $user->isSuperAdmin() || $user->isAdmin();
+        $isAdmin = $this->canViewAllExpenses($user);
 
         $query = Expense::withoutGlobalScope(ShopScope::class)
             ->whereIn('shop_id', $allowedShopIds)
             ->with(['shop', 'user', 'employee']);
+
+        if (!$isAdmin) {
+            $this->applyOwnExpenseScope($query, $user);
+        }
 
         // Filter: Office / Branch (for Admin)
         if ($isAdmin && $request->filled('shop_id')) {
@@ -111,16 +157,22 @@ class ExpenseController extends Controller
         $totalCount = $metricsQuery->count();
 
         // Today's total for this scope
-        $todayTotal = (float) Expense::withoutGlobalScope(ShopScope::class)
+        $todayQuery = Expense::withoutGlobalScope(ShopScope::class)
             ->whereIn('shop_id', $allowedShopIds)
-            ->whereDate('expense_date', $today)
-            ->sum('amount');
+            ->whereDate('expense_date', $today);
+        if (!$isAdmin) {
+            $this->applyOwnExpenseScope($todayQuery, $user);
+        }
+        $todayTotal = (float) $todayQuery->sum('amount');
 
         // This month's total for this scope
-        $monthTotal = (float) Expense::withoutGlobalScope(ShopScope::class)
+        $monthQuery = Expense::withoutGlobalScope(ShopScope::class)
             ->whereIn('shop_id', $allowedShopIds)
-            ->whereBetween('expense_date', [Carbon::now()->startOfMonth(), Carbon::now()->endOfMonth()])
-            ->sum('amount');
+            ->whereBetween('expense_date', [Carbon::now()->startOfMonth(), Carbon::now()->endOfMonth()]);
+        if (!$isAdmin) {
+            $this->applyOwnExpenseScope($monthQuery, $user);
+        }
+        $monthTotal = (float) $monthQuery->sum('amount');
 
         $expenses = $query->latest('expense_date')->latest('id')->paginate(20)->withQueryString();
 
@@ -149,14 +201,14 @@ class ExpenseController extends Controller
     {
         $user = auth()->user();
         $allowedShopIds = $this->getAllowedShopIds($user);
-        $isAdmin = $user->isSuperAdmin() || $user->isAdmin();
+        $isAdmin = $this->canViewAllExpenses($user);
 
         // Available offices: for Admin they can pick any office of business; employee is locked to their own office
         $offices = Shop::whereIn('id', $allowedShopIds)->get();
         $defaultShopId = $user->shop_id ?: ($offices->first()->id ?? null);
 
         // Staff members for the selected office
-        $staffMembers = User::whereIn('shop_id', $allowedShopIds)->orderBy('name')->get();
+        $staffMembers = $isAdmin ? User::whereIn('shop_id', $allowedShopIds)->orderBy('name')->get() : collect([$user]);
 
         return view('expenses.create', compact('isAdmin', 'offices', 'defaultShopId', 'staffMembers'));
     }
@@ -168,7 +220,7 @@ class ExpenseController extends Controller
     {
         $user = auth()->user();
         $allowedShopIds = $this->getAllowedShopIds($user);
-        $isAdmin = $user->isSuperAdmin() || $user->isAdmin();
+        $isAdmin = $this->canViewAllExpenses($user);
 
         $validated = $request->validate([
             'shop_id'        => $isAdmin ? 'required|exists:shops,id' : 'nullable',
@@ -229,11 +281,12 @@ class ExpenseController extends Controller
     {
         $user = auth()->user();
         $allowedShopIds = $this->getAllowedShopIds($user);
-        $isAdmin = $user->isSuperAdmin() || $user->isAdmin();
+        $isAdmin = $this->canViewAllExpenses($user);
 
         if (!in_array((int) $expense->shop_id, $allowedShopIds)) {
             abort(403, __('You do not have access to edit this expense.'));
         }
+        $this->authorizeExpenseOwnership($expense, $user);
 
         $offices = Shop::whereIn('id', $allowedShopIds)->get();
 
@@ -247,11 +300,12 @@ class ExpenseController extends Controller
     {
         $user = auth()->user();
         $allowedShopIds = $this->getAllowedShopIds($user);
-        $isAdmin = $user->isSuperAdmin() || $user->isAdmin();
+        $isAdmin = $this->canViewAllExpenses($user);
 
         if (!in_array((int) $expense->shop_id, $allowedShopIds)) {
             abort(403, __('You do not have access to update this expense.'));
         }
+        $this->authorizeExpenseOwnership($expense, $user);
 
         $validated = $request->validate([
             'shop_id'        => $isAdmin ? 'required|exists:shops,id' : 'nullable',
@@ -311,6 +365,7 @@ class ExpenseController extends Controller
         if (!in_array((int) $expense->shop_id, $allowedShopIds)) {
             abort(403, __('You do not have access to delete this expense.'));
         }
+        $this->authorizeExpenseOwnership($expense, $user);
 
         if ($expense->attachment && File::exists(public_path($expense->attachment))) {
             File::delete(public_path($expense->attachment));
@@ -329,11 +384,15 @@ class ExpenseController extends Controller
     {
         $user = auth()->user();
         $allowedShopIds = $this->getAllowedShopIds($user);
-        $isAdmin = $user->isSuperAdmin() || $user->isAdmin();
+        $isAdmin = $this->canViewAllExpenses($user);
 
         $query = Expense::withoutGlobalScope(ShopScope::class)
             ->whereIn('shop_id', $allowedShopIds)
             ->with(['shop.setting', 'user', 'employee']);
+
+        if (!$isAdmin) {
+            $this->applyOwnExpenseScope($query, $user);
+        }
 
         // Filter: Office / Branch (for Admin)
         $selectedOffice = null;
@@ -481,6 +540,7 @@ class ExpenseController extends Controller
         if (!in_array((int) $expense->shop_id, $allowedShopIds)) {
             abort(403, __('You do not have access to view this expense voucher.'));
         }
+        $this->authorizeExpenseOwnership($expense, $user);
 
         $expense->load(['shop.setting', 'user', 'employee']);
         $currentShop = $expense->shop ?: current_shop();
