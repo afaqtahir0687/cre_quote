@@ -231,6 +231,7 @@ class TravelBookingController extends Controller
         // Security check: salesman assignment & pickup location permissions
         $canAssignSalesman = auth()->user()->hasPermission('travel_bookings_assign_salesman');
         $canChangePickup = auth()->user()->hasPermission('travel_bookings_change_pickup');
+        $isAdmin = auth()->user()->isSuperAdmin() || auth()->user()->isAdmin() || $canChangePickup;
         $currentEmp = \App\Models\Employee::where('user_id', auth()->id())->first();
 
         if (!$canAssignSalesman) {
