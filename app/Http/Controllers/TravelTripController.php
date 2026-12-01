@@ -29,23 +29,33 @@ class TravelTripController extends Controller
     {
         $query = TravelTrip::forCurrentShop()
             ->with(['employee'])
-            ->withCount('confirmedBookings')
-            ->orderBy('id', 'desc');
+            ->withCount('confirmedBookings');
 
-        // Status / Date filtering:
-        // Default (empty status) displays only active upcoming trips; past trips are filtered out.
+        // Status / Date filtering & chronological ordering:
+        // Default (empty status) displays active upcoming trips ordered earliest first (today by time, then tomorrow, etc.).
         $statusFilter = $request->query('status');
         if ($statusFilter === 'past') {
-            $query->pastTrips();
+            $query->pastTrips()
+                ->orderByRaw("CASE WHEN departure_date IS NULL THEN 1 ELSE 0 END, departure_date DESC, id DESC");
         } elseif ($statusFilter === 'all') {
-            // Show all trips history (both past and upcoming)
+            $nowStr = now()->format('Y-m-d H:i:s');
+            $query->orderByRaw("CASE WHEN departure_date IS NULL THEN 2 WHEN departure_date >= ? THEN 0 ELSE 1 END ASC", [$nowStr])
+                ->orderByRaw("CASE WHEN departure_date >= ? THEN departure_date ELSE '9999-12-31 23:59:59' END ASC", [$nowStr])
+                ->orderByRaw("departure_date DESC, id DESC");
         } elseif ($statusFilter === 'upcoming') {
-            $query->activeUpcoming()->where('status', 'upcoming');
+            $query->activeUpcoming()->where('status', 'upcoming')
+                ->orderByRaw("CASE WHEN departure_date IS NULL THEN 1 ELSE 0 END, departure_date ASC, id ASC");
         } elseif (in_array($statusFilter, ['ongoing', 'completed', 'cancelled'], true)) {
             $query->where('status', $statusFilter);
+            if ($statusFilter === 'ongoing') {
+                $query->orderByRaw("CASE WHEN departure_date IS NULL THEN 1 ELSE 0 END, departure_date ASC, id ASC");
+            } else {
+                $query->orderByRaw("CASE WHEN departure_date IS NULL THEN 1 ELSE 0 END, departure_date DESC, id DESC");
+            }
         } else {
-            // Default: Only active & upcoming departures (past trips removed from view)
-            $query->activeUpcoming();
+            // Default: Active & upcoming departures sorted earliest date & time first (today first, then upcoming days)
+            $query->activeUpcoming()
+                ->orderByRaw("CASE WHEN departure_date IS NULL THEN 1 ELSE 0 END, departure_date ASC, id ASC");
         }
 
         if ($request->filled('employee_id')) {

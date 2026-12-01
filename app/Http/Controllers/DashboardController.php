@@ -155,11 +155,11 @@ class DashboardController extends Controller
                 ];
 
                 $activeTrips = (clone $tripsQuery)
-                    ->whereIn('status', ['upcoming', 'ongoing'])
+                    ->activeUpcoming()
                     ->withCount(['bookings' => function ($q) {
                         $q->where('booking_status', 'confirmed');
                     }])
-                    ->latest('departure_date')
+                    ->orderByRaw("CASE WHEN departure_date IS NULL THEN 1 ELSE 0 END, departure_date ASC, id ASC")
                     ->take(5)
                     ->get();
 

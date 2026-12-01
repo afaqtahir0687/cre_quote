@@ -141,7 +141,7 @@
     @else
         <x-table>
             <x-slot name="thead">
-                <th class="text-nowrap" style="width: 100px;">{{ __('Trip Code') }}</th>
+                <th class="text-nowrap" style="min-width: 130px;">{{ __('Trip Code') }}</th>
                 <th style="min-width: 190px;">{{ __('Trip / Route') }}</th>
                 <th class="text-nowrap" style="min-width: 150px;">{{ __('Coach Bus') }}</th>
                 <th class="text-nowrap" style="min-width: 165px;">{{ __('Departure & Duration') }}</th>
@@ -169,7 +169,7 @@
                 @endphp
                 <tr class="align-middle">
                     <td class="text-nowrap">
-                        <span class="badge-soft badge-soft-primary fw-bold font-monospace">
+                        <span class="badge-soft badge-soft-primary fw-bold font-monospace px-2 py-1" style="font-size: 0.95rem;">
                             {{ $trip->trip_code }}
                         </span>
                     </td>
@@ -194,8 +194,13 @@
                     </td>
                     <td class="text-nowrap">
                         <span class="d-none">{{ $trip->departure_date ? $trip->departure_date->format('Y-m-d') : '' }}</span>
-                        <div class="fw-bold text-dark fs-6">
-                            <i class="far fa-calendar-alt text-primary me-1"></i>{{ $trip->departure_date ? $trip->departure_date->format('l, d M Y') : 'N/A' }}
+                        <div class="fw-bold text-dark fs-6 d-flex align-items-center gap-1 flex-wrap">
+                            <span><i class="far fa-calendar-alt text-primary me-1"></i>{{ $trip->departure_date ? $trip->departure_date->format('l, d M Y') : 'N/A' }}</span>
+                            @if($trip->departure_date && $trip->departure_date->isToday())
+                                <span class="badge bg-success text-white extra-small px-2 py-0">{{ __('Today / اليوم') }}</span>
+                            @elseif($trip->departure_date && $trip->departure_date->isTomorrow())
+                                <span class="badge bg-info-subtle text-info border border-info-subtle extra-small px-2 py-0">{{ __('Tomorrow / غداً') }}</span>
+                            @endif
                         </div>
                         <div class="small text-muted fw-bold mt-1">
                             <i class="far fa-clock me-1 text-secondary"></i>{{ $trip->departure_date ? $trip->departure_date->format('h:i A') : '' }} 
