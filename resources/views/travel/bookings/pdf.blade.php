@@ -128,8 +128,8 @@
         /* Route Banner */
         .route-table {
             margin-top: 1.2px;
-            background-color: #f0f9ff;
-            border: 1px solid #7dd3fc;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
             border-radius: 2px;
         }
         .route-table td {
@@ -322,7 +322,7 @@
                 <div class="city-label">{{ __('Origin / نقطة الانطلاق') }}</div>
                 <div class="city-title">{{ $trip ? tdb($trip->departure_city) : __('Departure City') }}</div>
                 @if($trip && $trip->departure_date)
-                    <div style="font-size: 8.8pt; color: #0284c7; font-weight: bold; white-space: nowrap; margin-top: 1.5px;">
+                    <div style="font-size: 8.8pt; color: #000000; font-weight: bold; white-space: nowrap; margin-top: 1.5px;">
                         <strong>{{ __('Dep:') }}</strong> {{ \App\Models\TravelTrip::formatWithDay($trip->departure_date, true, true) }}
                     </div>
                 @endif
@@ -334,13 +334,13 @@
             </td>
             <td style="width: 18%; text-align: center; vertical-align: middle;">
                 @if($booking->isOneWay())
-                    <div style="font-size: 11.5pt; font-weight: bold; color: #0284c7;">{!! $isAr ? '&larr;' : '&rarr;' !!}</div>
-                    <div style="font-size: 9pt; font-weight: bold; color: #0369a1; background-color: #e0f2fe; padding: 2px 6px; border-radius: 3px; white-space: nowrap;">
+                    <div style="font-size: 11.5pt; font-weight: bold; color: #000000;">{!! $isAr ? '&larr;' : '&rarr;' !!}</div>
+                    <div style="font-size: 9pt; font-weight: bold; color: #000000; background-color: #ffffff; border: 1px solid #cbd5e1; padding: 2px 6px; border-radius: 3px; white-space: nowrap;">
                         {{ __('ONE WAY / ذهاب') }}
                     </div>
                 @else
-                    <div style="font-size: 11.5pt; font-weight: bold; color: #059669;">&#8644;</div>
-                    <div style="font-size: 9pt; font-weight: bold; color: #047857; background-color: #d1fae5; padding: 2px 6px; border-radius: 3px; white-space: nowrap;">
+                    <div style="font-size: 11.5pt; font-weight: bold; color: #000000;">&#8644;</div>
+                    <div style="font-size: 9pt; font-weight: bold; color: #000000; background-color: #ffffff; border: 1px solid #cbd5e1; padding: 2px 6px; border-radius: 3px; white-space: nowrap;">
                         {{ __('ROUND / عودة') }} ({{ $booking->effective_duration_days }}D)
                     </div>
                 @endif

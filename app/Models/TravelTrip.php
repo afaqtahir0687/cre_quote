@@ -289,13 +289,14 @@ Conditions:
 
     /**
      * Check if the trip has departed or completed (past trip).
+     * A trip stays active for its entire departure calendar day until 12:00 AM midnight.
      */
     public function isPastTrip(): bool
     {
         if (in_array($this->status, ['completed', 'cancelled'], true)) {
             return true;
         }
-        if ($this->departure_date && $this->departure_date->isPast()) {
+        if ($this->departure_date && $this->departure_date->copy()->startOfDay()->lt(now()->startOfDay())) {
             return true;
         }
         return false;
@@ -320,7 +321,7 @@ Conditions:
         if ($this->status === 'completed') {
             return 'completed';
         }
-        if ($this->departure_date && $this->departure_date->isPast()) {
+        if ($this->departure_date && $this->departure_date->copy()->startOfDay()->lt(now()->startOfDay())) {
             return 'departed';
         }
         return $this->status ?: 'upcoming';
@@ -415,25 +416,26 @@ Conditions:
     }
 
     /**
-     * Scope trips that are active and upcoming (departure date >= now and not completed/cancelled).
+     * Scope trips that are active and upcoming (departure date >= start of today and not completed/cancelled).
+     * Trips for today remain active until midnight (12:00 AM).
      */
     public function scopeActiveUpcoming($query)
     {
         return $query->where(function ($q) {
             $q->whereNull('departure_date')
-              ->orWhere('departure_date', '>=', now());
+              ->orWhere('departure_date', '>=', now()->startOfDay());
         })->whereNotIn('status', ['completed', 'cancelled']);
     }
 
     /**
-     * Scope trips that are past (departure date in the past or completed/cancelled).
+     * Scope trips that are past (departure date strictly before today or completed/cancelled).
      */
     public function scopePastTrips($query)
     {
         return $query->where(function ($q) {
             $q->where(function ($sub) {
                 $sub->whereNotNull('departure_date')
-                    ->where('departure_date', '<', now());
+                    ->where('departure_date', '<', now()->startOfDay());
             })->orWhereIn('status', ['completed', 'cancelled']);
         });
     }

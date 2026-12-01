@@ -38,9 +38,9 @@ class TravelTripController extends Controller
             $query->pastTrips()
                 ->orderByRaw("CASE WHEN departure_date IS NULL THEN 1 ELSE 0 END, departure_date DESC, id DESC");
         } elseif ($statusFilter === 'all') {
-            $nowStr = now()->format('Y-m-d H:i:s');
-            $query->orderByRaw("CASE WHEN departure_date IS NULL THEN 2 WHEN departure_date >= ? THEN 0 ELSE 1 END ASC", [$nowStr])
-                ->orderByRaw("CASE WHEN departure_date >= ? THEN departure_date ELSE '9999-12-31 23:59:59' END ASC", [$nowStr])
+            $todayStartStr = now()->startOfDay()->format('Y-m-d H:i:s');
+            $query->orderByRaw("CASE WHEN departure_date IS NULL THEN 2 WHEN departure_date >= ? THEN 0 ELSE 1 END ASC", [$todayStartStr])
+                ->orderByRaw("CASE WHEN departure_date >= ? THEN departure_date ELSE '9999-12-31 23:59:59' END ASC", [$todayStartStr])
                 ->orderByRaw("departure_date DESC, id DESC");
         } elseif ($statusFilter === 'upcoming') {
             $query->activeUpcoming()->where('status', 'upcoming')
