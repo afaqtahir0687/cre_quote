@@ -24,13 +24,13 @@
     <title>{{ $isDriver ? __('Driver Manifest') : __('Trip Manifest') }} - {{ $trip->trip_code }}</title>
     <style>
         body {
-            font-family: 'amiri', 'dejavusans', sans-serif;
-            font-size: 7.5pt;
+            font-family: 'dejavusans', 'amiri', sans-serif;
+            font-size: 7pt;
             color: #111827;
             margin: 0;
             padding: 0;
             direction: {{ $dir }};
-            line-height: 1.2;
+            line-height: 1.15;
         }
         table {
             width: 100%;
@@ -40,19 +40,19 @@
         /* Header block */
         .header-table td {
             vertical-align: top;
-            padding: 3px;
+            padding: 2px 3px;
         }
         .driver-cell {
             border: 1px solid #1f2937;
             background-color: #f9fafb;
-            padding: 4px;
-            font-size: 7pt;
+            padding: 3px 4px;
+            font-size: 6.5pt;
         }
         .meta-cell {
             border: 1px solid #1f2937;
             background-color: #f9fafb;
-            padding: 4px;
-            font-size: 7pt;
+            padding: 3px 4px;
+            font-size: 6.5pt;
         }
         .center-cell {
             text-align: center;
@@ -61,66 +61,71 @@
 
         /* Manifest Main Grid Table */
         .manifest-table {
-            margin-top: 5px;
+            margin-top: 3px;
+            table-layout: fixed;
+            width: 100%;
         }
         .manifest-table th {
             background-color: #1f2937;
             color: #ffffff;
             font-weight: bold;
             text-align: center;
-            padding: 3px 2px;
+            padding: 2px 1.5px;
             border: 0.5px solid #111827;
-            font-size: 6.8pt;
+            font-size: 6.1pt;
+            line-height: 1.05;
         }
         .manifest-table td {
             border: 0.5px solid #4b5563;
-            padding: 2.2px 2px;
-            font-size: 6.8pt;
+            padding: 1.2px 2px;
+            font-size: 6.2pt;
+            line-height: 1.08;
+            white-space: nowrap;
         }
 
-        .sn-col { width: 5%; font-weight: bold; text-align: center; }
-        .name-col { width: 18%; font-weight: bold; }
-        .nat-col { width: 7%; text-align: center; font-weight: bold; }
-        .iqama-col { width: 12%; text-align: center; }
-        .mobile-col { width: 12%; text-align: center; }
-        .tkt-col { width: 8%; text-align: center; font-weight: bold; }
-        .day-col { width: 6%; text-align: center; }
-        .loc-col { width: 10%; text-align: center; }
-        .unp-col { width: 7%; text-align: right; color: #dc2626; font-weight: bold; }
-        .sar-col { width: 7%; text-align: right; font-weight: bold; }
-        .htl-col { width: 8%; text-align: center; }
+        .sn-col { width: 4%; font-weight: bold; text-align: center; }
+        .name-col { width: 15%; font-weight: bold; }
+        .nat-col { width: 4.5%; text-align: center; font-weight: bold; }
+        .iqama-col { width: 10%; text-align: center; }
+        .mobile-col { width: 10%; text-align: center; }
+        .tkt-col { width: 6%; text-align: center; font-weight: bold; }
+        .day-col { width: 5.5%; text-align: center; }
+        .loc-col { width: 24%; text-align: center; }
+        .unp-col { width: 6%; text-align: right; color: #dc2626; font-weight: bold; }
+        .sar-col { width: 6.5%; text-align: right; font-weight: bold; }
+        .htl-col { width: 8.5%; text-align: center; }
 
         /* Driver Copy specific columns */
         .driver-sn-col { width: 5%; font-weight: bold; text-align: center; }
-        .driver-name-col { width: 28%; font-weight: bold; }
-        .driver-nat-col { width: 9%; text-align: center; font-weight: bold; }
-        .driver-iqama-col { width: 18%; text-align: center; }
-        .driver-mobile-col { width: 18%; text-align: center; }
-        .driver-loc-col { width: 22%; text-align: center; }
+        .driver-name-col { width: 21%; font-weight: bold; }
+        .driver-nat-col { width: 6%; text-align: center; font-weight: bold; }
+        .driver-iqama-col { width: 13%; text-align: center; }
+        .driver-mobile-col { width: 13%; text-align: center; }
+        .driver-loc-col { width: 42%; text-align: center; }
 
         /* Summary Footer */
         .summary-table {
-            margin-top: 4px;
-            font-size: 7.2pt;
+            margin-top: 3px;
+            font-size: 6.8pt;
         }
         .summary-table td {
             border: 1px solid #1f2937;
-            padding: 3px 5px;
+            padding: 2px 4px;
             text-align: center;
             font-weight: bold;
             background-color: #e5e7eb;
         }
 
         .signatures-table {
-            margin-top: 6px;
-            font-size: 7pt;
+            margin-top: 4px;
+            font-size: 6.5pt;
         }
         .signatures-table td {
             border: 0.5px dashed #9ca3af;
-            padding: 4px;
+            padding: 3px;
             text-align: center;
             vertical-align: bottom;
-            height: 30px;
+            height: 24px;
         }
     </style>
 </head>
@@ -231,26 +236,34 @@
                             $nat = substr($nat, 0, 3);
                         }
 
+                        $pName = mb_strtoupper(trim($b->passenger_name));
+                        $nameCap = $isDriver ? 22 : 16;
+                        if (mb_strlen($pName) > $nameCap) {
+                            $pName = mb_substr($pName, 0, $nameCap - 1) . '.';
+                        }
+
                         $dayTag = $b->isOneWay() ? '1-WAY' : ($b->effective_duration_days . 'D');
-                        $loc = $b->pickup_location ?: ($b->shop?->name ?: 'OFFICE');
-                        $drop = $b->dropoff_location ?: '';
-                        $retDrop = $b->return_dropoff_location ?: '';
-                        if (strlen($loc) > 10) {
-                            $loc = substr($loc, 0, 9) . '.';
+                        $loc = trim($b->pickup_location ?: ($b->shop?->name ?: 'OFFICE'));
+                        $drop = trim($b->dropoff_location ?: '');
+                        $retDrop = trim($b->return_dropoff_location ?: '');
+                        $locCount = 1 + (!empty($drop) ? 1 : 0) + (!empty($retDrop) ? 1 : 0);
+                        $locCap = $isDriver ? ($locCount >= 3 ? 14 : ($locCount === 2 ? 20 : 34)) : ($locCount >= 3 ? 11 : ($locCount === 2 ? 15 : 26));
+                        if (mb_strlen($loc) > $locCap) {
+                            $loc = mb_substr($loc, 0, $locCap - 1) . '.';
                         }
-                        if (strlen($drop) > 10) {
-                            $drop = substr($drop, 0, 9) . '.';
+                        if (!empty($drop) && mb_strlen($drop) > $locCap) {
+                            $drop = mb_substr($drop, 0, $locCap - 1) . '.';
                         }
-                        if (strlen($retDrop) > 10) {
-                            $retDrop = substr($retDrop, 0, 9) . '.';
+                        if (!empty($retDrop) && mb_strlen($retDrop) > $locCap) {
+                            $retDrop = mb_substr($retDrop, 0, $locCap - 1) . '.';
                         }
 
                         $tkt = preg_replace('/[^0-9]/', '', $b->booking_reference);
                         $tkt = !empty($tkt) ? substr($tkt, -4) : $b->id;
 
                         $htl = $b->package_type === 'with_hotel' ? ($b->effective_hotel_name ?: 'HTL') : '--';
-                        if (strlen($htl) > 11) {
-                            $htl = substr($htl, 0, 10) . '.';
+                        if (mb_strlen($htl) > 9) {
+                            $htl = mb_substr($htl, 0, 8) . '.';
                         }
                     }
                 @endphp
@@ -260,22 +273,22 @@
                         <td class="driver-sn-col"><strong>{{ $sn }}</strong></td>
                         <td class="driver-name-col">
                             @if($b)
-                                {{ strtoupper($b->passenger_name) }}
+                                {{ $pName }}
                             @else
-                                <span style="color: #9ca3af; font-weight: normal;">-- AVAILABLE --</span>
+                                <span style="color: #9ca3af; font-weight: normal;">-- {{ __('AVAILABLE') }} --</span>
                             @endif
                         </td>
                         <td class="driver-nat-col">{{ $b ? $nat : '' }}</td>
                         <td class="driver-iqama-col">{{ $b ? ($b->passenger_id_number ?: '--') : '' }}</td>
-                        <td class="driver-mobile-col">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
-                        <td class="driver-loc-col" style="font-size: 5pt; line-height: 1.1;">
+                        <td class="driver-mobile-col" dir="ltr">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
+                        <td class="driver-loc-col" style="font-size: 5.8pt;">
                             @if($b)
-                                <div><span style="color: #16a34a; font-weight: bold;">P:</span> {{ $loc }}</div>
+                                <span style="color: #16a34a; font-weight: bold;">{{ __('P:') }}</span> {{ $loc }}
                                 @if(!empty($drop))
-                                    <div style="color: #dc2626;"><span style="font-weight: bold;">D:</span> {{ $drop }}</div>
+                                    <span style="color: #9ca3af;"> | </span><span style="color: #dc2626; font-weight: bold;">{{ __('D:') }}</span> <span style="color: #dc2626;">{{ $drop }}</span>
                                 @endif
                                 @if(!empty($retDrop))
-                                    <div style="color: #b45309;"><span style="font-weight: bold;">R:</span> {{ $retDrop }}</div>
+                                    <span style="color: #9ca3af;"> | </span><span style="color: #b45309; font-weight: bold;">{{ __('R:') }}</span> <span style="color: #b45309;">{{ $retDrop }}</span>
                                 @endif
                             @endif
                         </td>
@@ -286,24 +299,24 @@
                         <td class="sn-col"><strong>{{ $sn }}</strong></td>
                         <td class="name-col">
                             @if($b)
-                                {{ strtoupper($b->passenger_name) }}
+                                {{ $pName }}
                             @else
-                                <span style="color: #9ca3af; font-weight: normal;">-- AVAILABLE --</span>
+                                <span style="color: #9ca3af; font-weight: normal;">-- {{ __('AVAILABLE') }} --</span>
                             @endif
                         </td>
                         <td class="nat-col">{{ $b ? $nat : '' }}</td>
                         <td class="iqama-col">{{ $b ? ($b->passenger_id_number ?: '--') : '' }}</td>
-                        <td class="mobile-col">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
+                        <td class="mobile-col" dir="ltr">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
                         <td class="tkt-col">{{ $b ? $tkt : '' }}</td>
                         <td class="day-col">{{ $b ? $dayTag : '' }}</td>
-                        <td class="loc-col" style="font-size: 5pt; line-height: 1.1;">
+                        <td class="loc-col" style="font-size: 5.4pt;">
                             @if($b)
-                                <div><span style="color: #16a34a; font-weight: bold;">P:</span> {{ $loc }}</div>
+                                <span style="color: #16a34a; font-weight: bold;">{{ __('P:') }}</span> {{ $loc }}
                                 @if(!empty($drop))
-                                    <div style="color: #dc2626;"><span style="font-weight: bold;">D:</span> {{ $drop }}</div>
+                                    <span style="color: #9ca3af;"> | </span><span style="color: #dc2626; font-weight: bold;">{{ __('D:') }}</span> <span style="color: #dc2626;">{{ $drop }}</span>
                                 @endif
                                 @if(!empty($retDrop))
-                                    <div style="color: #b45309;"><span style="font-weight: bold;">R:</span> {{ $retDrop }}</div>
+                                    <span style="color: #9ca3af;"> | </span><span style="color: #b45309; font-weight: bold;">{{ __('R:') }}</span> <span style="color: #b45309;">{{ $retDrop }}</span>
                                 @endif
                             @endif
                         </td>

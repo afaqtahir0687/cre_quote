@@ -99,6 +99,7 @@
         /* Manifest Grid Table */
         .manifest-table {
             width: 100%;
+            table-layout: fixed;
             border-collapse: collapse;
             font-size: 0.72rem;
             margin-top: 6px;
@@ -111,38 +112,43 @@
             vertical-align: middle;
             padding: 4px 3px;
             border: 1px solid #0f172a;
-            font-size: 0.70rem;
+            font-size: 0.68rem;
             text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
         }
         .manifest-table td {
             border: 1px solid #475569;
-            padding: 2.5px 4px;
+            padding: 2px 3px;
             vertical-align: middle;
             line-height: 1.15;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .manifest-table tr:nth-child(even) td {
             background-color: #f8fafc;
         }
 
         .sn-col { width: 4%; font-weight: bold; text-align: center; }
-        .name-col { width: 19%; font-weight: 700; }
-        .nat-col { width: 5%; text-align: center; font-weight: 700; }
-        .iqama-col { width: 12%; text-align: center; font-family: monospace; }
-        .mobile-col { width: 12%; text-align: center; }
-        .tkt-col { width: 8%; text-align: center; font-weight: bold; }
-        .day-col { width: 6%; text-align: center; }
-        .loc-col { width: 10%; text-align: center; }
-        .unp-col { width: 7%; text-align: right; color: #dc2626; font-weight: bold; }
-        .sar-col { width: 7%; text-align: right; font-weight: bold; }
-        .htl-col { width: 10%; text-align: center; }
+        .name-col { width: 15%; font-weight: 700; }
+        .nat-col { width: 4.5%; text-align: center; font-weight: 700; }
+        .iqama-col { width: 10%; text-align: center; font-family: monospace; }
+        .mobile-col { width: 10%; text-align: center; }
+        .tkt-col { width: 6%; text-align: center; font-weight: bold; }
+        .day-col { width: 5.5%; text-align: center; }
+        .loc-col { width: 24%; text-align: center; }
+        .unp-col { width: 6%; text-align: right; color: #dc2626; font-weight: bold; }
+        .sar-col { width: 6.5%; text-align: right; font-weight: bold; }
+        .htl-col { width: 8.5%; text-align: center; }
 
         /* Driver Copy specific column widths */
         .driver-sn-col { width: 5%; font-weight: bold; text-align: center; }
-        .driver-name-col { width: 28%; font-weight: 700; }
-        .driver-nat-col { width: 9%; text-align: center; font-weight: 700; }
-        .driver-iqama-col { width: 18%; text-align: center; font-family: monospace; }
-        .driver-mobile-col { width: 18%; text-align: center; }
-        .driver-loc-col { width: 22%; text-align: center; }
+        .driver-name-col { width: 21%; font-weight: 700; }
+        .driver-nat-col { width: 6%; text-align: center; font-weight: 700; }
+        .driver-iqama-col { width: 13%; text-align: center; font-family: monospace; }
+        .driver-mobile-col { width: 13%; text-align: center; }
+        .driver-loc-col { width: 42%; text-align: center; }
 
         .summary-bar {
             background: #e2e8f0;
@@ -166,7 +172,7 @@
         @media print {
             @page {
                 size: A4 portrait;
-                margin: 4mm 5mm 4mm 5mm;
+                margin: 3mm 4mm 3mm 4mm;
             }
             .no-print {
                 display: none !important;
@@ -174,7 +180,7 @@
             body {
                 background: #ffffff !important;
                 padding: 0 !important;
-                font-size: 6.8pt !important;
+                font-size: 6.4pt !important;
                 color: #000 !important;
             }
             .manifest-paper {
@@ -185,75 +191,90 @@
                 padding: 0 !important;
             }
             .driver-box, .meta-box {
-                padding: 3px 6px !important;
+                padding: 2px 5px !important;
                 border: 1px solid #000 !important;
                 background: #fff !important;
             }
+            .driver-box table, .meta-box table {
+                font-size: 6.4pt !important;
+            }
             .driver-box-title, .meta-box-title {
-                font-size: 6.5pt !important;
+                font-size: 6.2pt !important;
                 padding-bottom: 1px !important;
-                margin-bottom: 2px !important;
+                margin-bottom: 1px !important;
             }
             .company-name {
-                font-size: 0.95rem !important;
+                font-size: 0.88rem !important;
             }
             .manifest-title {
-                font-size: 0.82rem !important;
+                font-size: 0.76rem !important;
             }
             .route-subtext {
-                font-size: 0.72rem !important;
+                font-size: 0.66rem !important;
+                white-space: nowrap;
             }
             .manifest-table {
-                margin-top: 3px !important;
-                font-size: 6.5pt !important;
+                margin-top: 2px !important;
+                font-size: 6.2pt !important;
                 border-collapse: collapse !important;
-                page-break-inside: auto !important;
+                page-break-inside: avoid !important;
             }
             .manifest-table th {
-                padding: 2px 2px !important;
-                font-size: 6.2pt !important;
+                padding: 1.5px 2px !important;
+                font-size: 5.8pt !important;
+                line-height: 1.05 !important;
                 background-color: #1e293b !important;
                 color: #ffffff !important;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
+            .manifest-table th span {
+                font-size: 5.3pt !important;
+            }
             .manifest-table td {
-                padding: 1.2px 2.5px !important;
-                line-height: 1.1 !important;
-                font-size: 6.5pt !important;
+                padding: 0.9px 2px !important;
+                line-height: 1.08 !important;
+                font-size: 6.1pt !important;
                 border: 0.5px solid #64748b !important;
+                white-space: nowrap !important;
+                overflow: hidden !important;
+                text-overflow: ellipsis !important;
+            }
+            .manifest-table td.driver-loc-col,
+            .manifest-table td.loc-col {
+                font-size: 5.8pt !important;
             }
             .summary-bar {
-                padding: 2px 6px !important;
-                margin-top: 3px !important;
+                padding: 2px 5px !important;
+                margin-top: 2px !important;
                 border: 1px solid #000 !important;
                 background: #f1f5f9 !important;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
             .summary-bar span {
-                font-size: 6.5pt !important;
+                font-size: 6.2pt !important;
             }
             .summary-bar .fs-6 {
-                font-size: 7.2pt !important;
+                font-size: 6.8pt !important;
             }
             .sign-box {
-                height: 38px !important;
+                height: 28px !important;
                 padding: 2px 4px !important;
                 border: 0.5px dashed #64748b !important;
             }
             .sign-box strong, .sign-box span {
-                font-size: 5.8pt !important;
+                font-size: 5.5pt !important;
             }
             .row.g-3, .row.g-2 {
-                --bs-gutter-x: 0.4rem !important;
-                --bs-gutter-y: 0.2rem !important;
+                --bs-gutter-x: 0.35rem !important;
+                --bs-gutter-y: 0.15rem !important;
             }
             .mt-3 {
-                margin-top: 3px !important;
+                margin-top: 2px !important;
             }
             .mb-3, .mb-2 {
-                margin-bottom: 2px !important;
+                margin-bottom: 1.5px !important;
             }
             .pt-2 {
                 padding-top: 1px !important;
@@ -444,25 +465,27 @@
                             }
 
                             $dayTag = $b->isOneWay() ? '1-WAY' : ($b->effective_duration_days . 'D');
-                            $loc = $b->pickup_location ?: ($b->shop?->name ?: 'OFFICE');
-                            $drop = $b->dropoff_location ?: '';
-                            $retDrop = $b->return_dropoff_location ?: '';
-                            if (strlen($loc) > 12) {
-                                $loc = substr($loc, 0, 11) . '.';
+                            $loc = trim($b->pickup_location ?: ($b->shop?->name ?: 'OFFICE'));
+                            $drop = trim($b->dropoff_location ?: '');
+                            $retDrop = trim($b->return_dropoff_location ?: '');
+                            $locCount = 1 + (!empty($drop) ? 1 : 0) + (!empty($retDrop) ? 1 : 0);
+                            $locCap = $isDriver ? ($locCount >= 3 ? 15 : ($locCount === 2 ? 22 : 36)) : ($locCount >= 3 ? 11 : ($locCount === 2 ? 15 : 26));
+                            if (mb_strlen($loc) > $locCap) {
+                                $loc = mb_substr($loc, 0, $locCap - 1) . '.';
                             }
-                            if (strlen($drop) > 12) {
-                                $drop = substr($drop, 0, 11) . '.';
+                            if (!empty($drop) && mb_strlen($drop) > $locCap) {
+                                $drop = mb_substr($drop, 0, $locCap - 1) . '.';
                             }
-                            if (strlen($retDrop) > 12) {
-                                $retDrop = substr($retDrop, 0, 11) . '.';
+                            if (!empty($retDrop) && mb_strlen($retDrop) > $locCap) {
+                                $retDrop = mb_substr($retDrop, 0, $locCap - 1) . '.';
                             }
 
                             $tkt = preg_replace('/[^0-9]/', '', $b->booking_reference);
                             $tkt = !empty($tkt) ? substr($tkt, -4) : $b->id;
 
                             $htl = $b->package_type === 'with_hotel' ? ($b->effective_hotel_name ?: 'HTL') : '--';
-                            if (strlen($htl) > 12) {
-                                $htl = substr($htl, 0, 11) . '.';
+                            if (mb_strlen($htl) > 10) {
+                                $htl = mb_substr($htl, 0, 9) . '.';
                             }
                         }
                     @endphp
@@ -470,7 +493,7 @@
                         <!-- Driver Row -->
                         <tr>
                             <td class="driver-sn-col"><strong>{{ $sn }}</strong></td>
-                            <td class="driver-name-col">
+                            <td class="driver-name-col" title="{{ $b ? strtoupper($b->passenger_name) : '' }}">
                                 @if($b)
                                     {{ strtoupper($b->passenger_name) }}
                                 @else
@@ -479,15 +502,15 @@
                             </td>
                             <td class="driver-nat-col">{{ $b ? $nat : '' }}</td>
                             <td class="driver-iqama-col">{{ $b ? ($b->passenger_id_number ?: '--') : '' }}</td>
-                            <td class="driver-mobile-col">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
-                            <td class="driver-loc-col" style="font-size: 0.68rem; line-height: 1.15;">
+                            <td class="driver-mobile-col" dir="ltr">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
+                            <td class="driver-loc-col" style="font-size: 0.68rem;">
                                 @if($b)
-                                    <div><span class="text-success fw-bold">{{ __('P:') }}</span> {{ $loc }}</div>
+                                    <span class="text-success fw-bold">{{ __('P:') }}</span> {{ $loc }}
                                     @if(!empty($drop))
-                                        <div style="color: #dc2626;"><span class="fw-bold">{{ __('D:') }}</span> {{ $drop }}</div>
+                                        <span class="text-muted"> | </span><span style="color: #dc2626;" class="fw-bold">{{ __('D:') }}</span> <span style="color: #dc2626;">{{ $drop }}</span>
                                     @endif
                                     @if(!empty($retDrop))
-                                        <div style="color: #b45309;"><span class="fw-bold">{{ __('R:') }}</span> {{ $retDrop }}</div>
+                                        <span class="text-muted"> | </span><span style="color: #b45309;" class="fw-bold">{{ __('R:') }}</span> <span style="color: #b45309;">{{ $retDrop }}</span>
                                     @endif
                                 @endif
                             </td>
@@ -496,7 +519,7 @@
                         <!-- Office Row -->
                         <tr>
                             <td class="sn-col"><strong>{{ $sn }}</strong></td>
-                            <td class="name-col">
+                            <td class="name-col" title="{{ $b ? strtoupper($b->passenger_name) : '' }}">
                                 @if($b)
                                     {{ strtoupper($b->passenger_name) }}
                                 @else
@@ -505,17 +528,17 @@
                             </td>
                             <td class="nat-col">{{ $b ? $nat : '' }}</td>
                             <td class="iqama-col">{{ $b ? ($b->passenger_id_number ?: '--') : '' }}</td>
-                            <td class="mobile-col">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
+                            <td class="mobile-col" dir="ltr">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
                             <td class="tkt-col">{{ $b ? $tkt : '' }}</td>
                             <td class="day-col">{{ $b ? $dayTag : '' }}</td>
-                            <td class="loc-col" style="font-size: 0.65rem; line-height: 1.1;">
+                            <td class="loc-col" style="font-size: 0.65rem;">
                                 @if($b)
-                                    <div style="white-space: nowrap;"><span class="text-success fw-bold">{{ __('P:') }}</span> {{ $loc }}</div>
+                                    <span class="text-success fw-bold">{{ __('P:') }}</span> {{ $loc }}
                                     @if(!empty($drop))
-                                        <div style="white-space: nowrap; color: #dc2626;"><span class="fw-bold">{{ __('D:') }}</span> {{ $drop }}</div>
+                                        <span class="text-muted"> | </span><span style="color: #dc2626;" class="fw-bold">{{ __('D:') }}</span> <span style="color: #dc2626;">{{ $drop }}</span>
                                     @endif
                                     @if(!empty($retDrop))
-                                        <div style="white-space: nowrap; color: #b45309;"><span class="fw-bold">{{ __('R:') }}</span> {{ $retDrop }}</div>
+                                        <span class="text-muted"> | </span><span style="color: #b45309;" class="fw-bold">{{ __('R:') }}</span> <span style="color: #b45309;">{{ $retDrop }}</span>
                                     @endif
                                 @endif
                             </td>

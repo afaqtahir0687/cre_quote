@@ -309,7 +309,6 @@
                 </div>
                 <div style="font-size: 7.2pt; color: #64748b; margin-top: 1px;">
                     {{ __('Date') }}: <span dir="ltr">{{ $booking->created_at->format('D, d M Y, h:i A') }}</span>
-                    &bull; <strong>{{ __('Agent') }}:</strong> {{ tdb($booking->effective_salesman) }}@if($booking->effective_salesman_phone) (<span dir="ltr">{{ $booking->effective_salesman_phone }}</span>)@endif
                 </div>
             </td>
         </tr>
