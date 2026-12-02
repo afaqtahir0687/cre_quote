@@ -57,6 +57,7 @@ class EmployeeController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'designation' => 'required|string|max:255',
+            'phone' => 'nullable|string|max:50',
             'username' => 'required|string|unique:users,username',
             'password' => 'required|string|min:6',
             'permissions' => 'nullable|array',
@@ -78,6 +79,7 @@ class EmployeeController extends Controller
             'name' => $validated['name'],
             'email' => $validated['username'] . '@example.com', // Auto-generate email from username
             'username' => $validated['username'],
+            'phone' => $validated['phone'] ?? null,
             'password' => bcrypt($validated['password']),
             'role' => $userRole,
             'shop_id' => $shopId,
@@ -130,6 +132,7 @@ class EmployeeController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'designation' => 'required|string|max:255',
+            'phone' => 'nullable|string|max:50',
             'username' => 'required|string|unique:users,username,' . ($employee->user_id ?? 'NULL'),
             'password' => 'nullable|string|min:6',
             'permissions' => 'nullable|array',
@@ -153,6 +156,7 @@ class EmployeeController extends Controller
             'name' => $validated['name'],
             'username' => $validated['username'],
             'email' => $validated['username'] . '@example.com', // Auto-generate email from username
+            'phone' => $validated['phone'] ?? null,
             'role' => $userRole,
             'permissions' => $submittedPermissions,
         ];
@@ -172,6 +176,7 @@ class EmployeeController extends Controller
         $employee->update([
             'name' => $validated['name'],
             'designation' => $validated['designation'],
+            'phone' => $validated['phone'] ?? null,
         ]);
 
         return redirect()->route('employees.index')

@@ -334,7 +334,7 @@
                                     @foreach($employees as $emp)
                                         <option value="{{ $emp->id }}" 
                                                 data-name="{{ $emp->name }}" 
-                                                data-phone="{{ $emp->phone }}"
+                                                data-phone="{{ $emp->phone ?: ($emp->user?->phone ?? '') }}"
                                                 {{ (string)old('employee_id', $booking->employee_id ?? '') === (string)$emp->id ? 'selected' : '' }}>
                                             {{ $emp->name }} ({{ $emp->designation ?? 'Staff' }})
                                         </option>

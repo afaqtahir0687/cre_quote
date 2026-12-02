@@ -279,19 +279,23 @@ class TravelBookingController extends Controller
 
         if (!$canAssignSalesman) {
             $validated['employee_id'] = $currentEmp?->id;
-            $validated['salesman_name'] = $currentEmp?->name ?? auth()->user()->name;
-            $validated['salesman_phone'] = $currentEmp?->phone ?? (auth()->user()?->phone ?? null);
+            $validated['salesman_name'] = $currentEmp?->name ?: auth()->user()->name;
+            $validated['salesman_phone'] = $currentEmp?->phone ?: (auth()->user()?->phone ?: null);
         } else {
             if (!empty($validated['employee_id'])) {
-                $assignedEmp = \App\Models\Employee::find($validated['employee_id']);
+                $assignedEmp = \App\Models\Employee::with('user')->find($validated['employee_id']);
                 if ($assignedEmp) {
                     $validated['salesman_name'] = !empty($validated['salesman_name']) ? $validated['salesman_name'] : $assignedEmp->name;
-                    $validated['salesman_phone'] = !empty($validated['salesman_phone']) ? $validated['salesman_phone'] : $assignedEmp->phone;
+                    $validated['salesman_phone'] = !empty($validated['salesman_phone'])
+                        ? $validated['salesman_phone']
+                        : ($assignedEmp->phone ?: ($assignedEmp->user?->phone ?: null));
                 }
             } else {
                 $validated['employee_id'] = null;
                 $validated['salesman_name'] = !empty($validated['salesman_name']) ? $validated['salesman_name'] : auth()->user()->name;
-                $validated['salesman_phone'] = !empty($validated['salesman_phone']) ? $validated['salesman_phone'] : (auth()->user()?->phone ?? null);
+                $validated['salesman_phone'] = !empty($validated['salesman_phone'])
+                    ? $validated['salesman_phone']
+                    : ($currentEmp?->phone ?: (auth()->user()?->phone ?: null));
             }
         }
 
@@ -622,7 +626,7 @@ class TravelBookingController extends Controller
             app()->setLocale(request('lang'));
         }
 
-        $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop()->with(['trip', 'customer', 'shop.setting', 'invoice']))
+        $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop()->with(['trip', 'customer', 'shop.setting', 'invoice', 'employee.user', 'creator.employee']))
             ->findOrFail($id);
 
         $groupBookings = TravelBooking::where('booking_reference', $booking->booking_reference)
@@ -643,7 +647,7 @@ class TravelBookingController extends Controller
             app()->setLocale(request('lang'));
         }
 
-        $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop()->with(['trip', 'customer', 'shop.setting', 'invoice']))
+        $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop()->with(['trip', 'customer', 'shop.setting', 'invoice', 'employee.user', 'creator.employee']))
             ->findOrFail($id);
 
         $groupBookings = TravelBooking::where('booking_reference', $booking->booking_reference)
@@ -767,18 +771,20 @@ class TravelBookingController extends Controller
         if (!$canAssignSalesman) {
             $validated['employee_id'] = $booking->employee_id;
             $validated['salesman_name'] = $booking->salesman_name;
-            $validated['salesman_phone'] = $booking->salesman_phone;
+            $validated['salesman_phone'] = $booking->salesman_phone ?: ($booking->employee?->phone ?: ($booking->employee?->user?->phone ?: (auth()->user()?->phone ?: null)));
         } else {
             if (!empty($validated['employee_id'])) {
-                $assignedEmp = \App\Models\Employee::find($validated['employee_id']);
+                $assignedEmp = \App\Models\Employee::with('user')->find($validated['employee_id']);
                 if ($assignedEmp) {
                     $validated['salesman_name'] = !empty($validated['salesman_name']) ? $validated['salesman_name'] : $assignedEmp->name;
-                    $validated['salesman_phone'] = !empty($validated['salesman_phone']) ? $validated['salesman_phone'] : $assignedEmp->phone;
+                    $validated['salesman_phone'] = !empty($validated['salesman_phone'])
+                        ? $validated['salesman_phone']
+                        : ($assignedEmp->phone ?: ($assignedEmp->user?->phone ?: null));
                 }
             } else {
                 $validated['employee_id'] = null;
                 $validated['salesman_name'] = !empty($validated['salesman_name']) ? $validated['salesman_name'] : auth()->user()->name;
-                $validated['salesman_phone'] = !empty($validated['salesman_phone']) ? $validated['salesman_phone'] : (auth()->user()?->phone ?? null);
+                $validated['salesman_phone'] = !empty($validated['salesman_phone']) ? $validated['salesman_phone'] : (auth()->user()?->phone ?: null);
             }
         }
 

@@ -174,6 +174,12 @@ class TravelBooking extends Model
         if (!empty($this->salesman_phone)) {
             return $this->salesman_phone;
         }
+        if ($this->employee && !empty($this->employee->phone)) {
+            return $this->employee->phone;
+        }
+        if ($this->employee && !empty($this->employee->user?->phone)) {
+            return $this->employee->user->phone;
+        }
         if ($this->creator && !empty($this->creator->employee?->phone)) {
             return $this->creator->employee->phone;
         }

@@ -36,7 +36,12 @@
             <td>
                 <div>
                     <div class="fw-semibold text-dark" style="font-size: 0.88rem; line-height: 1.35;">{{ tdb($employee->name) }}</div>
-                    <div class="text-muted" style="font-size: 0.78rem;">ID: #{{ str_pad($employee->id, 4, '0', STR_PAD_LEFT) }}</div>
+                    <div class="text-muted" style="font-size: 0.78rem;">
+                        ID: #{{ str_pad($employee->id, 4, '0', STR_PAD_LEFT) }}
+                        @if($employee->phone || $employee->user?->phone)
+                            <span class="ms-2 text-primary" dir="ltr"><i class="fas fa-phone-alt me-1"></i>{{ $employee->phone ?: $employee->user?->phone }}</span>
+                        @endif
+                    </div>
                 </div>
             </td>
             <td class="text-muted">{{ $employee->user->username ?? 'N/A' }}</td>

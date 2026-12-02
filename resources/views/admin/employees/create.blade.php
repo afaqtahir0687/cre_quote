@@ -12,11 +12,16 @@
             @csrf
 
             <div class="row">
-                <div class="col-md-6 mb-3">
+                <div class="col-md-4 mb-3">
                     <label class="form-label">{{ __('Name') }} *</label>
                     <input type="text" name="name" class="form-control" value="{{ old('name') }}" required>
                 </div>
-                <div class="col-md-6 mb-3">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">{{ __('Phone / WhatsApp') }}</label>
+                    <input type="text" name="phone" class="form-control" value="{{ old('phone') }}" placeholder="{{ __('e.g. +966 50 123 4567') }}" dir="ltr">
+                    <small class="text-muted">{{ __('Printed on tickets & vouchers booked by this agent') }}</small>
+                </div>
+                <div class="col-md-4 mb-3">
                     <label class="form-label">{{ __('Designation *') }}</label>
                     <input type="text" name="designation" class="form-control" value="{{ old('designation') }}" required list="designationsList" placeholder="{{ __('e.g. Supervisor, Operator, Accountant') }}">
                     <datalist id="designationsList">

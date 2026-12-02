@@ -446,6 +446,12 @@
                             <div style="font-size: 8.5pt; font-weight: bold; color: #0f172a;">
                                 {{ tdb($booking->effective_salesman) }}
                             </div>
+                            @if($booking->effective_salesman_phone)
+                                <div style="font-size: 7.5pt; color: #334155; font-weight: bold; margin-top: 1px;">
+                                    <span style="color: #64748b; font-weight: normal;">{{ __('Phone') }}:</span>
+                                    <span dir="ltr">{{ $booking->effective_salesman_phone }}</span>
+                                </div>
+                            @endif
                         </td>
                     </tr>
                 </table>

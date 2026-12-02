@@ -861,7 +861,7 @@
                                 @foreach($employees as $emp)
                                     <option value="{{ $emp->id }}" 
                                             data-name="{{ $emp->name }}" 
-                                            data-phone="{{ $emp->phone }}"
+                                            data-phone="{{ $emp->phone ?: ($emp->user?->phone ?? '') }}"
                                             {{ (string)old('employee_id', $currentEmployee->id ?? '') === (string)$emp->id ? 'selected' : '' }}>
                                         {{ $emp->name }} ({{ $emp->designation ?? 'Staff' }})
                                     </option>
@@ -884,7 +884,7 @@
                     @if($currentEmployee)
                         <input type="hidden" name="employee_id" value="{{ $currentEmployee->id }}">
                         <input type="hidden" name="salesman_name" id="salesmanNameInput" value="{{ $currentEmployee->name }}">
-                        <input type="hidden" name="salesman_phone" id="salesmanPhoneInput" value="{{ $currentEmployee->phone }}">
+                        <input type="hidden" name="salesman_phone" id="salesmanPhoneInput" value="{{ $currentEmployee->phone ?: (auth()->user()?->phone ?? '') }}">
                     @else
                         <input type="hidden" name="salesman_name" id="salesmanNameInput" value="{{ auth()->user()?->name }}">
                         <input type="hidden" name="salesman_phone" id="salesmanPhoneInput" value="{{ auth()->user()?->phone }}">

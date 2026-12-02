@@ -13,6 +13,7 @@ class Employee extends Model
         'shop_id',
         'name',
         'designation',
+        'phone',
         'user_id',
     ];
 
