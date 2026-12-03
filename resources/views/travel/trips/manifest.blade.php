@@ -138,6 +138,7 @@
         .tkt-col { width: 6%; text-align: center; font-weight: bold; }
         .day-col { width: 5.5%; text-align: center; }
         .loc-col { width: 24%; text-align: center; }
+        .loc-sub-col { width: 8%; text-align: center; }
         .unp-col { width: 6%; text-align: right; color: #dc2626; font-weight: bold; }
         .sar-col { width: 6.5%; text-align: right; font-weight: bold; }
         .htl-col { width: 8.5%; text-align: center; }
@@ -149,6 +150,7 @@
         .driver-iqama-col { width: 13%; text-align: center; font-family: monospace; }
         .driver-mobile-col { width: 13%; text-align: center; }
         .driver-loc-col { width: 42%; text-align: center; }
+        .driver-loc-sub-col { width: 14%; text-align: center; }
 
         .summary-bar {
             background: #e2e8f0;
@@ -241,11 +243,13 @@
                 overflow: hidden !important;
                 text-overflow: ellipsis !important;
             }
-            .manifest-table td.driver-loc-col {
-                font-size: 6.4pt !important;
+            .manifest-table td.driver-loc-col,
+            .manifest-table td.driver-loc-sub-col {
+                font-size: 6.3pt !important;
             }
-            .manifest-table td.loc-col {
-                font-size: 6pt !important;
+            .manifest-table td.loc-col,
+            .manifest-table td.loc-sub-col {
+                font-size: 5.9pt !important;
             }
             .summary-bar {
                 padding: 3.5px 7px !important;
@@ -417,6 +421,32 @@
 
         <!-- Manifest Table -->
         <table class="manifest-table">
+            <colgroup>
+                @if($isDriver)
+                    <col style="width: 5%;">
+                    <col style="width: 21%;">
+                    <col style="width: 6%;">
+                    <col style="width: 13%;">
+                    <col style="width: 13%;">
+                    <col style="width: 14%;">
+                    <col style="width: 14%;">
+                    <col style="width: 14%;">
+                @else
+                    <col style="width: 4%;">
+                    <col style="width: 15%;">
+                    <col style="width: 4.5%;">
+                    <col style="width: 10%;">
+                    <col style="width: 10%;">
+                    <col style="width: 6%;">
+                    <col style="width: 5.5%;">
+                    <col style="width: 8%;">
+                    <col style="width: 8%;">
+                    <col style="width: 8%;">
+                    <col style="width: 6%;">
+                    <col style="width: 6.5%;">
+                    <col style="width: 8.5%;">
+                @endif
+            </colgroup>
             <thead>
                 @if($isDriver)
                     <!-- Driver Copy Columns (Operational only - No Financials or Hotel) -->
@@ -426,7 +456,7 @@
                         <th class="driver-nat-col">{{ __('Nationality') }}<br><span style="font-size: 0.65rem;">{{ __('الجنسية') }}</span></th>
                         <th class="driver-iqama-col">{{ __('Iqama / Passport') }}<br><span style="font-size: 0.65rem;">{{ __('رقم الهوية / الجواز') }}</span></th>
                         <th class="driver-mobile-col">{{ __('Mobile Number') }}<br><span style="font-size: 0.65rem;">{{ __('رقم الجوال') }}</span></th>
-                        <th class="driver-loc-col">{{ __('Pickup & Drop-off') }}<br><span style="font-size: 0.65rem;">{{ __('الركوب والنزول') }}</span></th>
+                        <th class="driver-loc-col" colspan="3">{{ __('Pickup & Drop-off') }}<br><span style="font-size: 0.65rem;">{{ __('الركوب والنزول') }}</span></th>
                     </tr>
                 @else
                     <!-- Office Copy Columns (Full Financials, Ticket, Duration & Hotel) -->
@@ -438,7 +468,7 @@
                         <th class="mobile-col">{{ __('Mobile Number') }}<br><span style="font-size: 0.65rem;">{{ __('رقم الجوال') }}</span></th>
                         <th class="tkt-col">{{ __('Ticket #') }}<br><span style="font-size: 0.65rem;">{{ __('رقم التذكرة') }}</span></th>
                         <th class="day-col">{{ __('Type/Dur') }}<br><span style="font-size: 0.65rem;">{{ __('النوع/المدة') }}</span></th>
-                        <th class="loc-col">{{ __('Pickup & Drop') }}<br><span style="font-size: 0.65rem;">{{ __('الركوب والنزول') }}</span></th>
+                        <th class="loc-col" colspan="3">{{ __('Pickup & Drop-off') }}<br><span style="font-size: 0.65rem;">{{ __('الركوب والنزول') }}</span></th>
                         <th class="unp-col">{{ __('Unpaid') }}<br><span style="font-size: 0.65rem;">{{ __('المتبقي') }}</span></th>
                         <th class="sar-col">{{ __('Total (SAR)') }}<br><span style="font-size: 0.65rem;">{{ __('المبلغ (ريال)') }}</span></th>
                         <th class="htl-col">{{ __('Hotel') }}<br><span style="font-size: 0.65rem;">{{ __('الفندق') }}</span></th>
@@ -473,8 +503,7 @@
                             $loc = trim($b->pickup_location ?: ($b->shop?->name ?: 'OFFICE'));
                             $drop = trim($b->dropoff_location ?: '');
                             $retDrop = trim($b->return_dropoff_location ?: '');
-                            $locCount = 1 + (!empty($drop) ? 1 : 0) + (!empty($retDrop) ? 1 : 0);
-                            $locCap = $isDriver ? ($locCount >= 3 ? 15 : ($locCount === 2 ? 22 : 36)) : ($locCount >= 3 ? 11 : ($locCount === 2 ? 15 : 26));
+                            $locCap = $isDriver ? 16 : 10;
                             if (mb_strlen($loc) > $locCap) {
                                 $loc = mb_substr($loc, 0, $locCap - 1) . '.';
                             }
@@ -508,14 +537,26 @@
                             <td class="driver-nat-col">{{ $b ? $nat : '' }}</td>
                             <td class="driver-iqama-col">{{ $b ? ($b->passenger_id_number ?: '--') : '' }}</td>
                             <td class="driver-mobile-col" dir="ltr">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
-                            <td class="driver-loc-col" style="font-size: 0.68rem;">
+                            <td class="driver-loc-sub-col" style="font-size: 0.66rem;" title="{{ $b ? ($b->pickup_location ?: '') : '' }}">
                                 @if($b)
                                     <span class="text-success fw-bold">{{ __('P:') }}</span> {{ $loc }}
+                                @endif
+                            </td>
+                            <td class="driver-loc-sub-col" style="font-size: 0.66rem;" title="{{ $b ? ($b->dropoff_location ?: '') : '' }}">
+                                @if($b)
                                     @if(!empty($drop))
-                                        <span class="text-muted"> | </span><span style="color: #dc2626;" class="fw-bold">{{ __('D:') }}</span> <span style="color: #dc2626;">{{ $drop }}</span>
+                                        <span style="color: #dc2626;" class="fw-bold">{{ __('D:') }}</span> <span style="color: #dc2626;">{{ $drop }}</span>
+                                    @else
+                                        <span class="text-muted">--</span>
                                     @endif
+                                @endif
+                            </td>
+                            <td class="driver-loc-sub-col" style="font-size: 0.66rem;" title="{{ $b ? ($b->return_dropoff_location ?: '') : '' }}">
+                                @if($b)
                                     @if(!empty($retDrop))
-                                        <span class="text-muted"> | </span><span style="color: #b45309;" class="fw-bold">{{ __('R:') }}</span> <span style="color: #b45309;">{{ $retDrop }}</span>
+                                        <span style="color: #b45309;" class="fw-bold">{{ __('R:') }}</span> <span style="color: #b45309;">{{ $retDrop }}</span>
+                                    @else
+                                        <span class="text-muted">--</span>
                                     @endif
                                 @endif
                             </td>
@@ -536,14 +577,26 @@
                             <td class="mobile-col" dir="ltr">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
                             <td class="tkt-col">{{ $b ? $tkt : '' }}</td>
                             <td class="day-col">{{ $b ? $dayTag : '' }}</td>
-                            <td class="loc-col" style="font-size: 0.65rem;">
+                            <td class="loc-sub-col" style="font-size: 0.63rem;" title="{{ $b ? ($b->pickup_location ?: '') : '' }}">
                                 @if($b)
                                     <span class="text-success fw-bold">{{ __('P:') }}</span> {{ $loc }}
+                                @endif
+                            </td>
+                            <td class="loc-sub-col" style="font-size: 0.63rem;" title="{{ $b ? ($b->dropoff_location ?: '') : '' }}">
+                                @if($b)
                                     @if(!empty($drop))
-                                        <span class="text-muted"> | </span><span style="color: #dc2626;" class="fw-bold">{{ __('D:') }}</span> <span style="color: #dc2626;">{{ $drop }}</span>
+                                        <span style="color: #dc2626;" class="fw-bold">{{ __('D:') }}</span> <span style="color: #dc2626;">{{ $drop }}</span>
+                                    @else
+                                        <span class="text-muted">--</span>
                                     @endif
+                                @endif
+                            </td>
+                            <td class="loc-sub-col" style="font-size: 0.63rem;" title="{{ $b ? ($b->return_dropoff_location ?: '') : '' }}">
+                                @if($b)
                                     @if(!empty($retDrop))
-                                        <span class="text-muted"> | </span><span style="color: #b45309;" class="fw-bold">{{ __('R:') }}</span> <span style="color: #b45309;">{{ $retDrop }}</span>
+                                        <span style="color: #b45309;" class="fw-bold">{{ __('R:') }}</span> <span style="color: #b45309;">{{ $retDrop }}</span>
+                                    @else
+                                        <span class="text-muted">--</span>
                                     @endif
                                 @endif
                             </td>
