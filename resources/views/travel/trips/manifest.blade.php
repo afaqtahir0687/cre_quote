@@ -172,7 +172,7 @@
         @media print {
             @page {
                 size: A4 portrait;
-                margin: 3mm 4mm 3mm 4mm;
+                margin: 5mm 5mm 5mm 5mm;
             }
             .no-print {
                 display: none !important;
@@ -180,7 +180,7 @@
             body {
                 background: #ffffff !important;
                 padding: 0 !important;
-                font-size: 6.4pt !important;
+                font-size: 7pt !important;
                 color: #000 !important;
             }
             .manifest-paper {
@@ -191,93 +191,98 @@
                 padding: 0 !important;
             }
             .driver-box, .meta-box {
-                padding: 2px 5px !important;
+                padding: 3px 6px !important;
                 border: 1px solid #000 !important;
                 background: #fff !important;
             }
             .driver-box table, .meta-box table {
-                font-size: 6.4pt !important;
+                font-size: 6.8pt !important;
             }
             .driver-box-title, .meta-box-title {
-                font-size: 6.2pt !important;
+                font-size: 6.6pt !important;
                 padding-bottom: 1px !important;
-                margin-bottom: 1px !important;
+                margin-bottom: 1.5px !important;
             }
             .company-name {
-                font-size: 0.88rem !important;
+                font-size: 0.9rem !important;
             }
             .manifest-title {
-                font-size: 0.76rem !important;
+                font-size: 0.78rem !important;
             }
             .route-subtext {
-                font-size: 0.66rem !important;
-                white-space: nowrap;
+                font-size: 0.68rem !important;
+                white-space: normal !important;
             }
             .manifest-table {
-                margin-top: 2px !important;
-                font-size: 6.2pt !important;
+                margin-top: 3px !important;
+                font-size: 6.9pt !important;
                 border-collapse: collapse !important;
                 page-break-inside: avoid !important;
             }
             .manifest-table th {
-                padding: 1.5px 2px !important;
-                font-size: 5.8pt !important;
-                line-height: 1.05 !important;
+                padding: 2px 2px !important;
+                font-size: 6.2pt !important;
+                line-height: 1.1 !important;
                 background-color: #1e293b !important;
                 color: #ffffff !important;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
             .manifest-table th span {
-                font-size: 5.3pt !important;
+                font-size: 5.6pt !important;
             }
             .manifest-table td {
-                padding: 0.9px 2px !important;
-                line-height: 1.08 !important;
-                font-size: 6.1pt !important;
+                padding: 1.8px 2.5px !important;
+                height: 3.95mm !important;
+                line-height: 1.18 !important;
+                font-size: 7pt !important;
                 border: 0.5px solid #64748b !important;
                 white-space: nowrap !important;
                 overflow: hidden !important;
                 text-overflow: ellipsis !important;
             }
-            .manifest-table td.driver-loc-col,
+            .manifest-table td.driver-loc-col {
+                font-size: 6.4pt !important;
+            }
             .manifest-table td.loc-col {
-                font-size: 5.8pt !important;
+                font-size: 6pt !important;
             }
             .summary-bar {
-                padding: 2px 5px !important;
-                margin-top: 2px !important;
+                padding: 3.5px 7px !important;
+                margin-top: 3.5px !important;
                 border: 1px solid #000 !important;
                 background: #f1f5f9 !important;
+                page-break-inside: avoid !important;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
             .summary-bar span {
-                font-size: 6.2pt !important;
+                font-size: 6.9pt !important;
             }
             .summary-bar .fs-6 {
-                font-size: 6.8pt !important;
+                font-size: 7.5pt !important;
             }
             .sign-box {
-                height: 28px !important;
-                padding: 2px 4px !important;
+                height: 33px !important;
+                padding: 3px 5px !important;
                 border: 0.5px dashed #64748b !important;
+                page-break-inside: avoid !important;
             }
             .sign-box strong, .sign-box span {
-                font-size: 5.5pt !important;
+                font-size: 5.9pt !important;
             }
             .row.g-3, .row.g-2 {
-                --bs-gutter-x: 0.35rem !important;
-                --bs-gutter-y: 0.15rem !important;
+                --bs-gutter-x: 0.4rem !important;
+                --bs-gutter-y: 0.2rem !important;
             }
             .mt-3 {
-                margin-top: 2px !important;
+                margin-top: 3px !important;
             }
             .mb-3, .mb-2 {
-                margin-bottom: 1.5px !important;
+                margin-bottom: 2px !important;
             }
             .pt-2 {
-                padding-top: 1px !important;
+                padding-top: 1.5px !important;
             }
         }
     </style>

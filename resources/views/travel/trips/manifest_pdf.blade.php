@@ -25,12 +25,12 @@
     <style>
         body {
             font-family: 'dejavusans', 'amiri', sans-serif;
-            font-size: 7pt;
+            font-size: 7.5pt;
             color: #111827;
             margin: 0;
             padding: 0;
             direction: {{ $dir }};
-            line-height: 1.15;
+            line-height: 1.25;
         }
         table {
             width: 100%;
@@ -40,19 +40,19 @@
         /* Header block */
         .header-table td {
             vertical-align: top;
-            padding: 2px 3px;
+            padding: 3px 4px;
         }
         .driver-cell {
             border: 1px solid #1f2937;
             background-color: #f9fafb;
-            padding: 3px 4px;
-            font-size: 6.5pt;
+            padding: 4px 5px;
+            font-size: 7pt;
         }
         .meta-cell {
             border: 1px solid #1f2937;
             background-color: #f9fafb;
-            padding: 3px 4px;
-            font-size: 6.5pt;
+            padding: 4px 5px;
+            font-size: 7pt;
         }
         .center-cell {
             text-align: center;
@@ -61,7 +61,7 @@
 
         /* Manifest Main Grid Table */
         .manifest-table {
-            margin-top: 3px;
+            margin-top: 5px;
             table-layout: fixed;
             width: 100%;
         }
@@ -70,16 +70,16 @@
             color: #ffffff;
             font-weight: bold;
             text-align: center;
-            padding: 2px 1.5px;
+            padding: 3px 2px;
             border: 0.5px solid #111827;
-            font-size: 6.1pt;
-            line-height: 1.05;
+            font-size: 6.6pt;
+            line-height: 1.15;
         }
         .manifest-table td {
             border: 0.5px solid #4b5563;
-            padding: 1.2px 2px;
-            font-size: 6.2pt;
-            line-height: 1.08;
+            padding: 2.55px 2.5px;
+            font-size: 7.2pt;
+            line-height: 1.22;
             white-space: nowrap;
         }
 
@@ -105,27 +105,27 @@
 
         /* Summary Footer */
         .summary-table {
-            margin-top: 3px;
-            font-size: 6.8pt;
+            margin-top: 5px;
+            font-size: 7.4pt;
         }
         .summary-table td {
             border: 1px solid #1f2937;
-            padding: 2px 4px;
+            padding: 3.5px 5px;
             text-align: center;
             font-weight: bold;
             background-color: #e5e7eb;
         }
 
         .signatures-table {
-            margin-top: 4px;
-            font-size: 6.5pt;
+            margin-top: 6px;
+            font-size: 7pt;
         }
         .signatures-table td {
             border: 0.5px dashed #9ca3af;
-            padding: 3px;
+            padding: 3px 4px;
             text-align: center;
             vertical-align: bottom;
-            height: 24px;
+            height: 31px;
         }
     </style>
 </head>
@@ -281,7 +281,7 @@
                         <td class="driver-nat-col">{{ $b ? $nat : '' }}</td>
                         <td class="driver-iqama-col">{{ $b ? ($b->passenger_id_number ?: '--') : '' }}</td>
                         <td class="driver-mobile-col" dir="ltr">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
-                        <td class="driver-loc-col" style="font-size: 5.8pt;">
+                        <td class="driver-loc-col" style="font-size: 6.4pt;">
                             @if($b)
                                 <span style="color: #16a34a; font-weight: bold;">{{ __('P:') }}</span> {{ $loc }}
                                 @if(!empty($drop))
@@ -309,7 +309,7 @@
                         <td class="mobile-col" dir="ltr">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
                         <td class="tkt-col">{{ $b ? $tkt : '' }}</td>
                         <td class="day-col">{{ $b ? $dayTag : '' }}</td>
-                        <td class="loc-col" style="font-size: 5.4pt;">
+                        <td class="loc-col" style="font-size: 5.8pt;">
                             @if($b)
                                 <span style="color: #16a34a; font-weight: bold;">{{ __('P:') }}</span> {{ $loc }}
                                 @if(!empty($drop))
@@ -354,31 +354,31 @@
         @if($isDriver)
             <tr>
                 <td style="width: 33%;">
-                    <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Driver 1 Receipt / توقيع واستلام السائق') }}</div>
-                    <div style="color: #6b7280; font-size: 6.5pt;">{{ $trip->driver_1_name ?: 'Adnan Khan' }} ____________________</div>
+                    <div style="font-weight: bold; margin-bottom: 10px;">{{ __('Driver 1 Receipt / توقيع واستلام السائق') }}</div>
+                    <div style="color: #6b7280; font-size: 6pt;">{{ $trip->driver_1_name ?: 'Adnan Khan' }} ____________________</div>
                 </td>
                 <td style="width: 34%;">
-                    <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Bus Conductor / موجه ومسؤول الحافلة') }}</div>
-                    <div style="color: #6b7280; font-size: 6.5pt;">________________________________________</div>
+                    <div style="font-weight: bold; margin-bottom: 10px;">{{ __('Bus Conductor / موجه ومسؤول الحافلة') }}</div>
+                    <div style="color: #6b7280; font-size: 6pt;">________________________________________</div>
                 </td>
                 <td style="width: 33%;">
-                    <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Station Supervisor / مشرف محطة الانطلاق') }}</div>
-                    <div style="color: #6b7280; font-size: 6.5pt;">{{ $trip->shop?->name ?? 'Verified Agency Official' }}</div>
+                    <div style="font-weight: bold; margin-bottom: 10px;">{{ __('Station Supervisor / مشرف محطة الانطلاق') }}</div>
+                    <div style="color: #6b7280; font-size: 6pt;">{{ $trip->shop?->name ?? 'Verified Agency Official' }}</div>
                 </td>
             </tr>
         @else
             <tr>
                 <td style="width: 33%;">
-                    <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Driver 1 Signature / توقيع واستلام السائق') }}</div>
-                    <div style="color: #6b7280; font-size: 6.5pt;">{{ $trip->driver_1_name ?: 'Adnan Khan' }} ____________________</div>
+                    <div style="font-weight: bold; margin-bottom: 10px;">{{ __('Driver 1 Signature / توقيع واستلام السائق') }}</div>
+                    <div style="color: #6b7280; font-size: 6pt;">{{ $trip->driver_1_name ?: 'Adnan Khan' }} ____________________</div>
                 </td>
                 <td style="width: 34%;">
-                    <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Bus Conductor / موجه ومسؤول الحافلة') }}</div>
-                    <div style="color: #6b7280; font-size: 6.5pt;">________________________________________</div>
+                    <div style="font-weight: bold; margin-bottom: 10px;">{{ __('Bus Conductor / موجه ومسؤول الحافلة') }}</div>
+                    <div style="color: #6b7280; font-size: 6pt;">________________________________________</div>
                 </td>
                 <td style="width: 33%;">
-                    <div style="font-weight: bold; margin-bottom: 18px;">{{ __('Agency Stamp / ختم وتوقيع المنشأة') }}</div>
-                    <div style="color: #6b7280; font-size: 6.5pt;">{{ $trip->shop?->name ?? 'Verified Agency Official' }}</div>
+                    <div style="font-weight: bold; margin-bottom: 10px;">{{ __('Agency Stamp / ختم وتوقيع المنشأة') }}</div>
+                    <div style="color: #6b7280; font-size: 6pt;">{{ $trip->shop?->name ?? 'Verified Agency Official' }}</div>
                 </td>
             </tr>
         @endif
