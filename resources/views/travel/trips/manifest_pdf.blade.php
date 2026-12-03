@@ -98,12 +98,13 @@
 
         /* Driver Copy specific columns */
         .driver-sn-col { width: 5%; font-weight: bold; text-align: center; }
-        .driver-name-col { width: 21%; font-weight: bold; }
-        .driver-nat-col { width: 6%; text-align: center; font-weight: bold; }
-        .driver-iqama-col { width: 13%; text-align: center; }
-        .driver-mobile-col { width: 13%; text-align: center; }
-        .driver-loc-col { width: 42%; text-align: center; }
-        .driver-loc-sub-col { width: 14%; text-align: center; }
+        .driver-name-col { width: 20%; font-weight: bold; }
+        .driver-nat-col { width: 5.5%; text-align: center; font-weight: bold; }
+        .driver-iqama-col { width: 12%; text-align: center; }
+        .driver-mobile-col { width: 12%; text-align: center; }
+        .driver-day-col { width: 6.5%; text-align: center; font-weight: bold; }
+        .driver-loc-col { width: 39%; text-align: center; }
+        .driver-loc-sub-col { width: 13%; text-align: center; }
 
         /* Summary Footer */
         .summary-table {
@@ -189,13 +190,14 @@
         <colgroup>
             @if($isDriver)
                 <col style="width: 5%;">
-                <col style="width: 21%;">
-                <col style="width: 6%;">
+                <col style="width: 20%;">
+                <col style="width: 5.5%;">
+                <col style="width: 12%;">
+                <col style="width: 12%;">
+                <col style="width: 6.5%;">
                 <col style="width: 13%;">
                 <col style="width: 13%;">
-                <col style="width: 14%;">
-                <col style="width: 14%;">
-                <col style="width: 14%;">
+                <col style="width: 13%;">
             @else
                 <col style="width: 4%;">
                 <col style="width: 15%;">
@@ -221,6 +223,7 @@
                     <th class="driver-nat-col">{{ __('Nationality') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('الجنسية') }}</span></th>
                     <th class="driver-iqama-col">{{ __('Iqama / Passport') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('رقم الهوية / الجواز') }}</span></th>
                     <th class="driver-mobile-col">{{ __('Mobile Number') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('رقم الجوال') }}</span></th>
+                    <th class="driver-day-col">{{ __('Type/Dur') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('النوع/المدة') }}</span></th>
                     <th class="driver-loc-col" colspan="3">{{ __('Pickup & Drop-off') }}<br><span style="font-size: 5.5pt; font-weight: normal;">{{ __('الركوب والنزول') }}</span></th>
                 </tr>
             @else
@@ -274,7 +277,7 @@
                         $loc = trim($b->pickup_location ?: ($b->shop?->name ?: 'OFFICE'));
                         $drop = trim($b->dropoff_location ?: '');
                         $retDrop = trim($b->return_dropoff_location ?: '');
-                        $locCap = $isDriver ? 14 : 9;
+                        $locCap = $isDriver ? 13 : 9;
                         if (mb_strlen($loc) > $locCap) {
                             $loc = mb_substr($loc, 0, $locCap - 1) . '.';
                         }
@@ -308,6 +311,7 @@
                         <td class="driver-nat-col">{{ $b ? $nat : '' }}</td>
                         <td class="driver-iqama-col">{{ $b ? ($b->passenger_id_number ?: '--') : '' }}</td>
                         <td class="driver-mobile-col" dir="ltr">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
+                        <td class="driver-day-col">{{ $b ? $dayTag : '' }}</td>
                         <td class="driver-loc-sub-col" style="font-size: 6.2pt;">
                             @if($b)
                                 <span style="color: #16a34a; font-weight: bold;">{{ __('P:') }}</span> {{ $loc }}
