@@ -130,28 +130,30 @@
             background-color: #f8fafc;
         }
 
-        .sn-col { width: 4%; font-weight: bold; text-align: center; }
-        .name-col { width: 15%; font-weight: 700; }
-        .nat-col { width: 4.5%; text-align: center; font-weight: 700; }
-        .iqama-col { width: 10%; text-align: center; font-family: monospace; }
-        .mobile-col { width: 10%; text-align: center; }
-        .tkt-col { width: 6%; text-align: center; font-weight: bold; }
-        .day-col { width: 5.5%; text-align: center; }
-        .loc-col { width: 24%; text-align: center; }
-        .loc-sub-col { width: 8%; text-align: center; }
-        .unp-col { width: 6%; text-align: right; color: #dc2626; font-weight: bold; }
-        .sar-col { width: 6.5%; text-align: right; font-weight: bold; }
-        .htl-col { width: 8.5%; text-align: center; }
+        .sn-col { width: 3.5%; font-weight: bold; text-align: center; }
+        .name-col { width: 14%; font-weight: 700; }
+        .nat-col { width: 4%; text-align: center; font-weight: 700; }
+        .iqama-col { width: 9.5%; text-align: center; font-family: monospace; }
+        .mobile-col { width: 9.5%; text-align: center; }
+        .tkt-col { width: 5.5%; text-align: center; font-weight: bold; }
+        .day-col { width: 5%; text-align: center; }
+        .loc-col { width: 22.5%; text-align: center; }
+        .loc-sub-col { width: 7.5%; text-align: center; }
+        .unp-col { width: 5.5%; text-align: right; color: #dc2626; font-weight: bold; }
+        .sar-col { width: 6%; text-align: right; font-weight: bold; }
+        .htl-col { width: 8%; text-align: center; }
+        .room-col { width: 7%; text-align: center; font-weight: 700; }
 
         /* Driver Copy specific column widths */
-        .driver-sn-col { width: 5%; font-weight: bold; text-align: center; }
-        .driver-name-col { width: 20%; font-weight: 700; }
-        .driver-nat-col { width: 5.5%; text-align: center; font-weight: 700; }
-        .driver-iqama-col { width: 12%; text-align: center; font-family: monospace; }
-        .driver-mobile-col { width: 12%; text-align: center; }
-        .driver-day-col { width: 6.5%; text-align: center; font-weight: 700; }
-        .driver-loc-col { width: 39%; text-align: center; }
-        .driver-loc-sub-col { width: 13%; text-align: center; }
+        .driver-sn-col { width: 4.5%; font-weight: bold; text-align: center; }
+        .driver-name-col { width: 19%; font-weight: 700; }
+        .driver-nat-col { width: 5%; text-align: center; font-weight: 700; }
+        .driver-iqama-col { width: 11.5%; text-align: center; font-family: monospace; }
+        .driver-mobile-col { width: 11.5%; text-align: center; }
+        .driver-day-col { width: 6%; text-align: center; font-weight: 700; }
+        .driver-room-col { width: 6.5%; text-align: center; font-weight: 700; }
+        .driver-loc-col { width: 36%; text-align: center; }
+        .driver-loc-sub-col { width: 12%; text-align: center; }
 
         .summary-bar {
             background: #e2e8f0;
@@ -424,29 +426,31 @@
         <table class="manifest-table">
             <colgroup>
                 @if($isDriver)
-                    <col style="width: 5%;">
-                    <col style="width: 20%;">
-                    <col style="width: 5.5%;">
-                    <col style="width: 12%;">
-                    <col style="width: 12%;">
-                    <col style="width: 6.5%;">
-                    <col style="width: 13%;">
-                    <col style="width: 13%;">
-                    <col style="width: 13%;">
-                @else
-                    <col style="width: 4%;">
-                    <col style="width: 15%;">
                     <col style="width: 4.5%;">
-                    <col style="width: 10%;">
-                    <col style="width: 10%;">
-                    <col style="width: 6%;">
-                    <col style="width: 5.5%;">
-                    <col style="width: 8%;">
-                    <col style="width: 8%;">
-                    <col style="width: 8%;">
+                    <col style="width: 19%;">
+                    <col style="width: 5%;">
+                    <col style="width: 11.5%;">
+                    <col style="width: 11.5%;">
                     <col style="width: 6%;">
                     <col style="width: 6.5%;">
-                    <col style="width: 8.5%;">
+                    <col style="width: 12%;">
+                    <col style="width: 12%;">
+                    <col style="width: 12%;">
+                @else
+                    <col style="width: 3.5%;">
+                    <col style="width: 14%;">
+                    <col style="width: 4%;">
+                    <col style="width: 9.5%;">
+                    <col style="width: 9.5%;">
+                    <col style="width: 5.5%;">
+                    <col style="width: 5%;">
+                    <col style="width: 7.5%;">
+                    <col style="width: 7.5%;">
+                    <col style="width: 7.5%;">
+                    <col style="width: 5.5%;">
+                    <col style="width: 6%;">
+                    <col style="width: 8%;">
+                    <col style="width: 7%;">
                 @endif
             </colgroup>
             <thead>
@@ -459,6 +463,7 @@
                         <th class="driver-iqama-col">{{ __('Iqama / Passport') }}<br><span style="font-size: 0.65rem;">{{ __('رقم الهوية / الجواز') }}</span></th>
                         <th class="driver-mobile-col">{{ __('Mobile Number') }}<br><span style="font-size: 0.65rem;">{{ __('رقم الجوال') }}</span></th>
                         <th class="driver-day-col">{{ __('Type/Dur') }}<br><span style="font-size: 0.65rem;">{{ __('النوع/المدة') }}</span></th>
+                        <th class="driver-room-col">{{ __('Room') }}<br><span style="font-size: 0.65rem;">{{ __('الغرفة') }}</span></th>
                         <th class="driver-loc-col" colspan="3">{{ __('Pickup & Drop-off') }}<br><span style="font-size: 0.65rem;">{{ __('الركوب والنزول') }}</span></th>
                     </tr>
                 @else
@@ -475,6 +480,7 @@
                         <th class="unp-col">{{ __('Unpaid') }}<br><span style="font-size: 0.65rem;">{{ __('المتبقي') }}</span></th>
                         <th class="sar-col">{{ __('Total (SAR)') }}<br><span style="font-size: 0.65rem;">{{ __('المبلغ (ريال)') }}</span></th>
                         <th class="htl-col">{{ __('Hotel') }}<br><span style="font-size: 0.65rem;">{{ __('الفندق') }}</span></th>
+                        <th class="room-col">{{ __('Room') }}<br><span style="font-size: 0.65rem;">{{ __('الغرفة') }}</span></th>
                     </tr>
                 @endif
             </thead>
@@ -503,10 +509,17 @@
                             }
 
                             $dayTag = $b->isOneWay() ? '1-WAY' : ($b->effective_duration_days . 'D');
+                            $roomTag = $b->shortRoomTypeLabel();
+                            $roomColor = match (true) {
+                                $b->package_type !== 'with_hotel' => '#9ca3af',
+                                in_array($b->room_type, ['private_room', 'single_private'], true) => '#1d4ed8',
+                                $b->room_type === 'bridal_room' => '#b45309',
+                                default => '#334155',
+                            };
                             $loc = trim($b->pickup_location ?: ($b->shop?->name ?: 'OFFICE'));
                             $drop = trim($b->dropoff_location ?: '');
                             $retDrop = trim($b->return_dropoff_location ?: '');
-                            $locCap = $isDriver ? 14 : 10;
+                            $locCap = $isDriver ? 12 : 9;
                             if (mb_strlen($loc) > $locCap) {
                                 $loc = mb_substr($loc, 0, $locCap - 1) . '.';
                             }
@@ -521,8 +534,8 @@
                             $tkt = !empty($tkt) ? substr($tkt, -4) : $b->id;
 
                             $htl = $b->package_type === 'with_hotel' ? ($b->effective_hotel_name ?: 'HTL') : '--';
-                            if (mb_strlen($htl) > 10) {
-                                $htl = mb_substr($htl, 0, 9) . '.';
+                            if (mb_strlen($htl) > 9) {
+                                $htl = mb_substr($htl, 0, 8) . '.';
                             }
                         }
                     @endphp
@@ -541,6 +554,7 @@
                             <td class="driver-iqama-col">{{ $b ? ($b->passenger_id_number ?: '--') : '' }}</td>
                             <td class="driver-mobile-col" dir="ltr">{{ $b ? ($b->passenger_phone ?: '--') : '' }}</td>
                             <td class="driver-day-col">{{ $b ? $dayTag : '' }}</td>
+                            <td class="driver-room-col" style="{{ $b ? 'color: ' . $roomColor . ';' : '' }}">{{ $b ? $roomTag : '' }}</td>
                             <td class="driver-loc-sub-col" style="font-size: 0.66rem;" title="{{ $b ? ($b->pickup_location ?: '') : '' }}">
                                 @if($b)
                                     <span class="text-success fw-bold">{{ __('P:') }}</span> {{ $loc }}
@@ -615,6 +629,7 @@
                                 @endif
                             </td>
                             <td class="htl-col">{{ $b ? $htl : '' }}</td>
+                            <td class="room-col" style="{{ $b ? 'color: ' . $roomColor . ';' : '' }}">{{ $b ? $roomTag : '' }}</td>
                         </tr>
                     @endif
                 @endfor

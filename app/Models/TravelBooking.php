@@ -446,6 +446,27 @@ class TravelBooking extends Model
     }
 
     /**
+     * Compact room type label for manifest tables (Share / Private / Bridal / --).
+     */
+    public function shortRoomTypeLabel(): string
+    {
+        if ($this->package_type !== 'with_hotel') {
+            return '--';
+        }
+        $rt = $this->room_type ?: 'share_room';
+        if (in_array($rt, ['private_room', 'single_private'], true)) {
+            return app()->getLocale() === 'ar' ? 'خاصة' : 'Private';
+        }
+        if ($rt === 'bridal_room') {
+            return app()->getLocale() === 'ar' ? 'عروسين' : 'Bridal';
+        }
+        if (in_array($rt, ['share_room', 'quad_sharing', 'triple_sharing', 'double_sharing'], true)) {
+            return app()->getLocale() === 'ar' ? 'مشتركة' : 'Share';
+        }
+        return ucwords(str_replace('_', ' ', $rt));
+    }
+
+    /**
      * Payment badge class.
      */
     public function paymentBadgeClass(): string
