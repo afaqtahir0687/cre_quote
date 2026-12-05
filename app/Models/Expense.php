@@ -59,6 +59,12 @@ class Expense extends Model
     public static function categories(): array
     {
         return [
+            'bus_rent'             => __('Bus Rent'),
+            'hotel_rent'           => __('Hotel Rent'),
+            'kafeel_rent'          => __('Kafeel Rent'),
+            'transportation'       => __('Transportation'),
+            'food'                 => __('Food'),
+            'house_rent'           => __('House Rent'),
             'tea_refreshment'      => __('Tea & Refreshment'),
             'office_supplies'      => __('Office Supplies & Stationery'),
             'utilities_bills'      => __('Utilities & Bills (Electricity/Net)'),
@@ -79,6 +85,12 @@ class Expense extends Model
     public function categoryBadge(): string
     {
         $colors = [
+            'bus_rent'             => ['bg' => 'bg-primary-subtle', 'text' => 'text-primary-emphasis', 'icon' => 'fas fa-bus'],
+            'hotel_rent'           => ['bg' => 'bg-info-subtle', 'text' => 'text-info-emphasis', 'icon' => 'fas fa-hotel'],
+            'kafeel_rent'          => ['bg' => 'bg-warning-subtle', 'text' => 'text-warning-emphasis', 'icon' => 'fas fa-user-tie'],
+            'transportation'       => ['bg' => 'bg-primary-subtle', 'text' => 'text-primary', 'icon' => 'fas fa-shuttle-van'],
+            'food'                 => ['bg' => 'bg-success-subtle', 'text' => 'text-success-emphasis', 'icon' => 'fas fa-utensils'],
+            'house_rent'           => ['bg' => 'bg-dark-subtle', 'text' => 'text-dark-emphasis', 'icon' => 'fas fa-home'],
             'tea_refreshment'      => ['bg' => 'bg-warning-subtle', 'text' => 'text-warning-emphasis', 'icon' => 'fas fa-mug-hot'],
             'office_supplies'      => ['bg' => 'bg-info-subtle', 'text' => 'text-info-emphasis', 'icon' => 'fas fa-pencil-ruler'],
             'utilities_bills'      => ['bg' => 'bg-danger-subtle', 'text' => 'text-danger-emphasis', 'icon' => 'fas fa-bolt'],

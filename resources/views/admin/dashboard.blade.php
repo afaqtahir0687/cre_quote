@@ -207,6 +207,222 @@
             </div>
         </div>
     </div>
+
+    @if(isset($travelDailySummary) && $travelDailySummary !== null)
+    <!-- Daily (Today) Complete vs Pending Snapshot -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+        <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h5 class="fw-bold text-dark mb-0">
+                    <i class="fas fa-calendar-check text-primary me-2"></i>{{ __('Today\'s Daily Closing Snapshot') }}
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2 extra-small">{{ date('d M Y') }}</span>
+                </h5>
+                <p class="text-muted extra-small mb-0">{{ __('Daily bookings, completed payments, pending balance, and expenses across your shop(s)') }}</p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a href="{{ route('travel.daily_report', ['date_preset' => 'today']) }}" class="btn btn-sm btn-primary-modern">
+                    <i class="fas fa-chart-bar me-1"></i> {{ __('Full Daily Report') }}
+                </a>
+                <a href="{{ route('travel.daily_report.pdf', ['date_preset' => 'today']) }}" target="_blank" class="btn btn-sm btn-outline-danger">
+                    <i class="fas fa-file-pdf me-1"></i> {{ __('Today PDF') }}
+                </a>
+            </div>
+        </div>
+        <div class="card-body p-3 px-4">
+            <div class="row g-3">
+                <div class="col-6 col-md-3">
+                    <div class="p-3 rounded-3 border bg-light h-100">
+                        <div class="text-muted extra-small fw-bold text-uppercase">{{ __('Today Records') }}</div>
+                        <div class="fs-4 fw-bold text-dark font-monospace mt-1">{{ $travelDailySummary['records'] }} <small class="fs-6 text-muted fw-normal">{{ __('Seats') }}</small></div>
+                        <div class="extra-small text-muted mt-1">
+                            <span class="text-success fw-semibold">{{ $travelDailySummary['complete_count'] }} {{ __('Complete') }}</span> &bull;
+                            <span class="text-danger fw-semibold">{{ $travelDailySummary['pending_count'] }} {{ __('Pending') }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="p-3 rounded-3 border border-success-subtle bg-success-subtle bg-opacity-25 h-100">
+                        <div class="text-success extra-small fw-bold text-uppercase">{{ __('Today Complete / Paid') }}</div>
+                        <div class="fs-4 fw-bold text-success font-monospace mt-1">{{ format_currency($travelDailySummary['complete_amount']) }}</div>
+                        <div class="extra-small text-success mt-1">{{ $travelDailySummary['complete_count'] }} {{ __('Full Paid Bookings') }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="p-3 rounded-3 border border-danger-subtle bg-danger-subtle bg-opacity-25 h-100">
+                        <div class="text-danger extra-small fw-bold text-uppercase">{{ __('Today Pending Due') }}</div>
+                        <div class="fs-4 fw-bold text-danger font-monospace mt-1">{{ format_currency($travelDailySummary['pending_amount']) }}</div>
+                        <div class="extra-small text-danger mt-1">{{ $travelDailySummary['pending_count'] }} {{ __('Pending / Partial') }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="p-3 rounded-3 border bg-dark text-white h-100">
+                        <div class="extra-small fw-bold text-uppercase" style="color: #93c5fd;">{{ __('Today Net Cash') }}</div>
+                        <div class="fs-4 fw-bold font-monospace mt-1" style="color: #34d399;">{{ format_currency($travelDailySummary['net_cash']) }}</div>
+                        <div class="extra-small mt-1" style="color: #cbd5e1;">{{ __('Expenses') }}: {{ format_currency($travelDailySummary['expenses']) }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shop / Office-wise Breakdown + Employee-wise Breakdown -->
+    <div class="row g-4 mb-4">
+        @if(!empty($shopTravelBreakdown))
+        <div class="col-12">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0">
+                            <i class="fas fa-store text-primary me-2"></i>{{ __('Shop / Branch-wise Record, Complete & Pending Summary') }}
+                        </h5>
+                        <p class="text-muted extra-small mb-0">{{ __('Separate breakdown per shop/branch showing total records, completed vs pending counts, and daily amounts') }}</p>
+                    </div>
+                    <span class="badge bg-light text-dark border px-3 py-1 extra-small">{{ count($shopTravelBreakdown) }} {{ __('Shop(s)') }}</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-modern align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>{{ __('Shop / Branch') }}</th>
+                                <th class="text-center">{{ __('Staff') }}</th>
+                                <th class="text-center">{{ __('Total Records') }}</th>
+                                <th class="text-center">{{ __('Complete / Paid') }}</th>
+                                <th class="text-center">{{ __('Pending / Due') }}</th>
+                                <th class="text-end">{{ __('Total Paid Amount') }}</th>
+                                <th class="text-end">{{ __('Total Pending Amount') }}</th>
+                                <th class="text-end">{{ __('Today (Daily)') }}</th>
+                                <th class="text-end">{{ __('Action') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($shopTravelBreakdown as $sb)
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ $sb['name'] }}</div>
+                                    <span class="badge {{ $sb['is_branch'] ? 'bg-info-subtle text-info' : 'bg-primary-subtle text-primary' }} extra-small">
+                                        {{ $sb['is_branch'] ? __('Branch') : __('Head Office') }}
+                                    </span>
+                                </td>
+                                <td class="text-center fw-semibold">{{ $sb['employees_count'] }}</td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary px-2 py-1 font-monospace">{{ $sb['total_records'] }}</span>
+                                    <div class="extra-small text-muted mt-1">{{ __('Today') }}: {{ $sb['today_records'] }}</div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">{{ $sb['complete_count'] }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge {{ $sb['pending_count'] > 0 ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-light text-muted border' }} px-2 py-1">{{ $sb['pending_count'] }}</span>
+                                </td>
+                                <td class="text-end font-monospace fw-bold text-success">{{ format_currency($sb['complete_amount']) }}</td>
+                                <td class="text-end font-monospace fw-bold {{ $sb['pending_amount'] > 0 ? 'text-danger' : 'text-muted' }}">{{ format_currency($sb['pending_amount']) }}</td>
+                                <td class="text-end">
+                                    <div class="extra-small font-monospace text-success fw-bold">{{ __('Paid') }}: {{ format_currency($sb['today_complete_amount']) }}</div>
+                                    <div class="extra-small font-monospace {{ $sb['today_pending_amount'] > 0 ? 'text-danger fw-bold' : 'text-muted' }}">{{ __('Due') }}: {{ format_currency($sb['today_pending_amount']) }}</div>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ route('travel.bookings.index', ['branch_id' => $sb['shop_id']]) }}" class="btn btn-sm btn-light border" title="{{ __('View Bookings') }}">
+                                            <i class="fas fa-list text-primary"></i>
+                                        </a>
+                                        <a href="{{ route('travel.daily_report', ['shop_id' => $sb['shop_id'], 'date_preset' => 'today']) }}" class="btn btn-sm btn-light border" title="{{ __('Daily Report') }}">
+                                            <i class="fas fa-file-alt text-success"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        @endif
+
+        @if(!empty($employeeTravelBreakdown))
+        <div class="col-12">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0">
+                            <i class="fas fa-users text-primary me-2"></i>{{ __('Employee-wise Records, Daily & Complete/Pending Breakdown') }}
+                        </h5>
+                        <p class="text-muted extra-small mb-0">{{ __('Individual performance per employee: daily complete & pending amounts plus overall records') }}</p>
+                    </div>
+                    <span class="badge bg-light text-dark border px-3 py-1 extra-small">{{ count($employeeTravelBreakdown) }} {{ __('Staff Members') }}</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-modern align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>{{ __('Employee / Agent') }}</th>
+                                <th>{{ __('Shop / Branch') }}</th>
+                                <th class="text-center">{{ __('Total Records') }}</th>
+                                <th class="text-center">{{ __('Complete / Pending') }}</th>
+                                <th class="text-end">{{ __('Total Paid') }}</th>
+                                <th class="text-end">{{ __('Total Pending') }}</th>
+                                <th class="text-end">{{ __('Today Complete') }}</th>
+                                <th class="text-end">{{ __('Today Pending') }}</th>
+                                <th class="text-end">{{ __('Action') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($employeeTravelBreakdown as $eb)
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ $eb['name'] }}</div>
+                                    <div class="extra-small text-muted">
+                                        {{ $eb['designation'] }}
+                                        @if(!empty($eb['phone'])) &bull; <span dir="ltr">{{ $eb['phone'] }}</span>@endif
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border extra-small">
+                                        <i class="fas fa-store text-primary me-1"></i>{{ $eb['office'] }}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary px-2 py-1 font-monospace">{{ $eb['total_records'] }}</span>
+                                    <div class="extra-small text-muted mt-1">{{ __('Today') }}: {{ $eb['today_records'] }}</div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5">{{ $eb['complete_count'] }} {{ __('Paid') }}</span>
+                                    <span class="badge {{ $eb['pending_count'] > 0 ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-light text-muted border' }} px-2 py-0.5">{{ $eb['pending_count'] }} {{ __('Due') }}</span>
+                                </td>
+                                <td class="text-end font-monospace fw-bold text-success">{{ format_currency($eb['complete_amount']) }}</td>
+                                <td class="text-end font-monospace fw-bold {{ $eb['pending_amount'] > 0 ? 'text-danger' : 'text-muted' }}">{{ format_currency($eb['pending_amount']) }}</td>
+                                <td class="text-end">
+                                    <div class="font-monospace fw-bold text-success">{{ format_currency($eb['today_complete_amount']) }}</div>
+                                    <div class="extra-small text-muted">{{ $eb['today_complete_count'] }} {{ __('Done') }}</div>
+                                </td>
+                                <td class="text-end">
+                                    <div class="font-monospace fw-bold {{ $eb['today_pending_amount'] > 0 ? 'text-danger' : 'text-muted' }}">{{ format_currency($eb['today_pending_amount']) }}</div>
+                                    <div class="extra-small text-muted">{{ $eb['today_pending_count'] }} {{ __('Pend') }}</div>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm">
+                                        @if(!empty($eb['employee_id']))
+                                            <a href="{{ route('travel.bookings.index', ['employee_id' => $eb['employee_id']]) }}" class="btn btn-sm btn-light border" title="{{ __('View Bookings') }}">
+                                                <i class="fas fa-ticket-alt text-primary"></i>
+                                            </a>
+                                        @endif
+                                        @if(!empty($eb['user_id']))
+                                            <a href="{{ route('travel.daily_report.pdf', ['user_id' => $eb['user_id'], 'date_preset' => 'today']) }}" target="_blank" class="btn btn-sm btn-light border" title="{{ __('Today Statement PDF') }}">
+                                                <i class="fas fa-file-pdf text-danger"></i>
+                                            </a>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        @endif
+    </div>
+    @endif
 @else
     <!-- 5-Column Standard Metric Cards -->
     <div class="row g-3 mb-4">

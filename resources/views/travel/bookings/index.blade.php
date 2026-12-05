@@ -465,9 +465,10 @@
                                     </li>
                                 @else
                                     <li>
-                                        <span class="dropdown-item text-muted disabled" style="cursor: not-allowed; opacity: 0.65;">
-                                            <i class="fas fa-lock me-2 text-secondary"></i> {{ __('Locked (Trip Departed)') }}
-                                        </span>
+                                        <a class="dropdown-item {{ (float)$booking->balance_due > 0 ? 'text-success fw-bold' : 'text-info' }}" href="{{ route('travel.bookings.edit', $booking->id) }}">
+                                            <i class="fas fa-money-bill-wave me-2"></i>
+                                            {{ (float)$booking->balance_due > 0 ? __('Collect Pending Due') : __('Update Payment (Departed)') }}
+                                        </a>
                                     </li>
                                 @endif
                                 @if($booking->invoice)

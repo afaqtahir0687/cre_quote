@@ -108,11 +108,26 @@ class DashboardController extends Controller
             $travelStats = null;
             $activeTrips = collect();
             $recentBookings = collect();
+            $travelDailySummary = null;
+            $shopTravelBreakdown = [];
+            $employeeTravelBreakdown = [];
 
             if (shop_has_module('travel_tourism')) {
-                $tripsQuery = \App\Models\TravelTrip::forCurrentShop();
-                $bookingsQuery = \App\Models\TravelBooking::forCurrentShop();
                 $canViewAllTravel = $user->hasPermission('travel_bookings_view_all');
+                $allowedShopIds = [];
+                if ($currentShop) {
+                    $allowedShopIds = $currentShop->parent_shop_id
+                        ? [$currentShop->id]
+                        : $currentShop->allBranchAndParentShopIds();
+                } elseif (current_shop_id()) {
+                    $allowedShopIds = [current_shop_id()];
+                }
+
+                $tripsQuery = \App\Models\TravelTrip::forCurrentShop();
+                $bookingsQuery = ($canViewAllTravel && !empty($allowedShopIds))
+                    ? \App\Models\TravelBooking::withoutGlobalScope(\App\Scopes\ShopScope::class)->whereIn('shop_id', $allowedShopIds)
+                    : \App\Models\TravelBooking::forCurrentShop();
+
                 if (!$canViewAllTravel) {
                     $empId = $user->employee?->id;
                     $bookingsQuery->where(function ($q) use ($user, $empId) {
@@ -154,6 +169,13 @@ class DashboardController extends Controller
                     'coach_occupancy_percent' => $coachOccupancyPercent,
                 ];
 
+                if ($canViewAllTravel && !empty($allowedShopIds)) {
+                    $breakdown = \App\Services\TravelAnalyticsService::buildDashboardBreakdown($allowedShopIds);
+                    $travelDailySummary = $breakdown['daily'];
+                    $shopTravelBreakdown = $breakdown['shopBreakdown'];
+                    $employeeTravelBreakdown = $breakdown['employeeBreakdown'];
+                }
+
                 $activeTrips = (clone $tripsQuery)
                     ->activeUpcoming()
                     ->withCount(['bookings' => function ($q) {
@@ -164,7 +186,7 @@ class DashboardController extends Controller
                     ->get();
 
                 $recentBookings = (clone $bookingsQuery)
-                    ->with(['trip', 'customer'])
+                    ->with(['trip', 'customer', 'shop', 'employee'])
                     ->latest('id')
                     ->take(6)
                     ->get();
@@ -184,7 +206,10 @@ class DashboardController extends Controller
                 'currentShop',
                 'travelStats',
                 'activeTrips',
-                'recentBookings'
+                'recentBookings',
+                'travelDailySummary',
+                'shopTravelBreakdown',
+                'employeeTravelBreakdown'
             ));
         } else {
             // Employee dashboard - show ONLY their own data within their shop

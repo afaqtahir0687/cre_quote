@@ -102,16 +102,16 @@
 </div>
 
 @if($booking->trip && $booking->trip->isPastTrip())
-<div class="alert alert-secondary border-0 shadow-sm rounded-4 p-3 mb-4 d-flex align-items-center gap-3">
-    <div class="rounded-circle d-flex align-items-center justify-content-center bg-secondary text-white" style="width: 44px; height: 44px; flex-shrink: 0;">
-        <i class="fas fa-history fa-lg"></i>
+<div class="alert alert-warning border-0 shadow-sm rounded-4 p-3 mb-4 d-flex align-items-center gap-3">
+    <div class="rounded-circle d-flex align-items-center justify-content-center bg-warning text-dark" style="width: 44px; height: 44px; flex-shrink: 0;">
+        <i class="fas fa-money-bill-wave fa-lg"></i>
     </div>
     <div class="flex-grow-1">
         <h6 class="fw-bold mb-1 text-dark">
-            <i class="fas fa-lock text-warning me-1"></i> {{ __('Archived Trip Booking (حجز رحلة غادرت)') }}
+            <i class="fas fa-lock text-warning me-1"></i> {{ __('Trip Departed — Payment Collection Mode (تحصيل الدفعات المتبقية)') }}
         </h6>
-        <p class="text-muted small mb-0">
-            {{ __('This booking belongs to trip :code which departed on :date. The journey has taken place.', ['code' => $booking->trip->trip_code, 'date' => $booking->trip->departure_date ? $booking->trip->departure_date->format('l, d M Y - h:i A') : 'N/A']) }}
+        <p class="text-dark small mb-0">
+            {{ __('Trip :code departed on :date. Passenger, seat & fare details are locked, but you can collect / update Paid Amount and Payment Method to clear pending dues.', ['code' => $booking->trip->trip_code, 'date' => $booking->trip->departure_date ? $booking->trip->departure_date->format('l, d M Y - h:i A') : 'N/A']) }}
         </p>
     </div>
 </div>
@@ -535,9 +535,9 @@
                 </div>
 
                 <div class="d-grid gap-2">
-                    <button type="submit" class="btn btn-primary-modern btn-lg" {{ $booking->trip && $booking->trip->isPastTrip() ? 'disabled style=cursor:not-allowed;opacity:0.65;' : '' }}>
-                        <i class="fas {{ $booking->trip && $booking->trip->isPastTrip() ? 'fa-lock' : 'fa-save' }} me-1"></i> 
-                        {{ $booking->trip && $booking->trip->isPastTrip() ? __('Booking Locked (Trip Departed)') : __('Save & Update Booking') }}
+                    <button type="submit" class="btn btn-primary-modern btn-lg">
+                        <i class="fas {{ $booking->trip && $booking->trip->isPastTrip() ? 'fa-money-check-alt' : 'fa-save' }} me-1"></i> 
+                        {{ $booking->trip && $booking->trip->isPastTrip() ? __('Update Payment & Clear Due') : __('Save & Update Booking') }}
                     </button>
                     <a href="{{ route('travel.bookings.show', $booking->id) }}" class="btn btn-outline-secondary">
                         {{ __('Cancel & Keep Previous Data') }}
@@ -1041,6 +1041,20 @@ function initSearchableFilterSelect(selectOrId, options = {}) {
     buildOptions();
     return wrapper;
 }
+
+@if($booking->trip && $booking->trip->isPastTrip())
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('editBookingForm');
+    if (!form) return;
+    const allowedNames = new Set(['_token', '_method', 'paid_amount', 'payment_method', 'notes']);
+    form.querySelectorAll('input, select, textarea, button').forEach(function(el) {
+        if (el.type === 'submit' || el.closest('#paidAmount')?.parentElement === el.parentElement) return;
+        if (el.onclick && (String(el.getAttribute('onclick')).includes('setPaid'))) return;
+        if (allowedNames.has(el.name)) return;
+        el.disabled = true;
+    });
+});
+@endif
 </script>
 @endpush
 @endsection

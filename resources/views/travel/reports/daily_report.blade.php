@@ -40,7 +40,7 @@
                     <div>
                         <span class="text-muted extra-small fw-bold text-uppercase d-block mb-1">{{ __('Seats Booked') }}</span>
                         <h4 class="fw-bold text-primary mb-0 font-monospace">{{ $grandSeats }} <small class="fs-6 text-muted">{{ __('Seats') }}</small></h4>
-                        <small class="text-muted extra-small">{{ count($staffStats) }} {{ __('Active Staff') }}</small>
+                        <small class="text-muted extra-small">{{ $grandCompleteCount ?? 0 }} {{ __('Complete') }} &bull; {{ $grandPendingCount ?? 0 }} {{ __('Pending') }}</small>
                     </div>
                     <div class="rounded-3 bg-primary-subtle p-3 text-primary fs-4">
                         <i class="fas fa-chair"></i>
@@ -70,10 +70,25 @@
                     <div>
                         <span class="text-muted extra-small fw-bold text-uppercase d-block mb-1">{{ __('Cash Collected (In)') }}</span>
                         <h4 class="fw-bold text-success mb-0 font-monospace">{{ format_currency($grandCashIn) }}</h4>
-                        <small class="text-muted extra-small">{{ __('Actual Paid') }}</small>
+                        <small class="text-muted extra-small">{{ $grandCompleteCount ?? 0 }} {{ __('Full Paid') }}</small>
                     </div>
                     <div class="rounded-3 bg-success-subtle p-3 text-success fs-4">
                         <i class="fas fa-hand-holding-usd"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-auto flex-fill">
+            <div class="card border-0 shadow-sm rounded-3 h-100 bg-white border-start border-3 border-warning">
+                <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted extra-small fw-bold text-uppercase d-block mb-1">{{ __('Pending Balance (Due)') }}</span>
+                        <h4 class="fw-bold {{ $grandPendingDue > 0 ? 'text-danger' : 'text-muted' }} mb-0 font-monospace">{{ format_currency($grandPendingDue) }}</h4>
+                        <small class="text-muted extra-small">{{ $grandPendingCount ?? 0 }} {{ __('Pending / Partial') }}</small>
+                    </div>
+                    <div class="rounded-3 bg-warning-subtle p-3 text-warning fs-4">
+                        <i class="fas fa-clock"></i>
                     </div>
                 </div>
             </div>
@@ -190,6 +205,60 @@
         </div>
     </div>
 
+    {{-- SECTION 0: PER-SHOP / BRANCH DAILY SUMMARY (ADMIN ONLY) --}}
+    @if($isAdmin && isset($shopStats) && count($shopStats) > 0)
+    <div class="card border-0 shadow-sm rounded-3 mb-4 bg-white">
+        <div class="card-header bg-white py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h5 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                <i class="fas fa-store text-primary"></i>
+                {{ __('Per-Shop / Branch Daily Record Summary') }}
+            </h5>
+            <span class="badge bg-light text-dark border px-2 py-1 extra-small">{{ $periodLabel }}</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3 py-3 text-muted extra-small text-uppercase fw-bold">{{ __('Shop / Branch') }}</th>
+                            <th class="py-3 text-center text-muted extra-small text-uppercase fw-bold">{{ __('Active Staff') }}</th>
+                            <th class="py-3 text-center text-muted extra-small text-uppercase fw-bold">{{ __('Seats') }}</th>
+                            <th class="py-3 text-center text-muted extra-small text-uppercase fw-bold text-success">{{ __('Complete') }}</th>
+                            <th class="py-3 text-center text-muted extra-small text-uppercase fw-bold text-danger">{{ __('Pending') }}</th>
+                            <th class="py-3 text-end text-muted extra-small text-uppercase fw-bold">{{ __('Gross Sales') }}</th>
+                            <th class="py-3 text-end text-muted extra-small text-uppercase fw-bold text-success">{{ __('Complete Paid') }}</th>
+                            <th class="py-3 text-end text-muted extra-small text-uppercase fw-bold text-danger">{{ __('Pending Due') }}</th>
+                            <th class="py-3 text-end text-muted extra-small text-uppercase fw-bold text-danger">{{ __('Expenses') }}</th>
+                            <th class="pe-3 py-3 text-end text-muted extra-small text-uppercase fw-bold">{{ __('Net Cash') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($shopStats as $shSt)
+                        <tr>
+                            <td class="ps-3 py-2 fw-bold text-dark">
+                                {{ $shSt['name'] }}
+                                <span class="badge {{ $shSt['is_branch'] ? 'bg-info-subtle text-info' : 'bg-primary-subtle text-primary' }} extra-small ms-1">
+                                    {{ $shSt['is_branch'] ? __('Branch') : __('Head Office') }}
+                                </span>
+                            </td>
+                            <td class="py-2 text-center">{{ $shSt['active_staff_count'] }}</td>
+                            <td class="py-2 text-center font-monospace fw-bold">{{ $shSt['seats_count'] }}</td>
+                            <td class="py-2 text-center"><span class="badge bg-success-subtle text-success">{{ $shSt['complete_count'] }}</span></td>
+                            <td class="py-2 text-center"><span class="badge {{ $shSt['pending_count'] > 0 ? 'bg-danger-subtle text-danger' : 'bg-light text-muted' }}">{{ $shSt['pending_count'] }}</span></td>
+                            <td class="py-2 text-end font-monospace">{{ format_currency($shSt['gross_sales']) }}</td>
+                            <td class="py-2 text-end font-monospace fw-bold text-success">{{ format_currency($shSt['cash_collected']) }}</td>
+                            <td class="py-2 text-end font-monospace fw-bold {{ $shSt['balance_due'] > 0 ? 'text-danger' : 'text-muted' }}">{{ format_currency($shSt['balance_due']) }}</td>
+                            <td class="py-2 text-end font-monospace text-danger">{{ format_currency($shSt['expenses']) }}</td>
+                            <td class="pe-3 py-2 text-end font-monospace fw-bold {{ $shSt['net_cash'] >= 0 ? 'text-success' : 'text-danger' }}">{{ format_currency($shSt['net_cash']) }}</td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    @endif
+
     {{-- SECTION 1: PER-EMPLOYEE PERFORMANCE & CLOSING SUMMARY TABLE --}}
     <div class="card border-0 shadow-sm rounded-3 mb-4 bg-white">
         <div class="card-header bg-white py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -216,6 +285,7 @@
                             <th class="py-3 text-muted extra-small text-uppercase fw-bold">{{ __('Staff Member / Employee') }}</th>
                             <th class="py-3 text-muted extra-small text-uppercase fw-bold">{{ __('Office / Branch') }}</th>
                             <th class="py-3 text-center text-muted extra-small text-uppercase fw-bold">{{ __('Seats Booked') }}</th>
+                            <th class="py-3 text-center text-muted extra-small text-uppercase fw-bold">{{ __('Complete / Pending') }}</th>
                             <th class="py-3 text-end text-muted extra-small text-uppercase fw-bold">{{ __('Gross Sales') }}</th>
                             <th class="py-3 text-end text-muted extra-small text-uppercase fw-bold text-success">{{ __('Cash Collected (In)') }}</th>
                             <th class="py-3 text-end text-muted extra-small text-uppercase fw-bold text-secondary">{{ __('Pending Due') }}</th>
@@ -250,6 +320,10 @@
                                 </span>
                                 <div class="extra-small text-muted mt-1">{{ $st['bookings_count'] }} {{ __('Bookings') }}</div>
                             </td>
+                            <td class="py-3 text-center">
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5">{{ $st['complete_count'] ?? 0 }} {{ __('Paid') }}</span>
+                                <span class="badge {{ ($st['pending_count'] ?? 0) > 0 ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-light text-muted border' }} px-2 py-0.5">{{ $st['pending_count'] ?? 0 }} {{ __('Due') }}</span>
+                            </td>
                             <td class="py-3 text-end font-monospace fw-bold text-dark">
                                 {{ format_currency($st['gross_sales']) }}
                             </td>
@@ -282,7 +356,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="10" class="text-center py-5 text-muted">
+                            <td colspan="11" class="text-center py-5 text-muted">
                                 <i class="fas fa-clipboard-check fs-1 opacity-50 mb-2 d-block"></i>
                                 <h6 class="fw-bold">{{ __('No Booking or Expense Activity Recorded for this Period') }}</h6>
                                 <p class="small text-muted">{{ __('Select another date range or record new bookings / expenses.') }}</p>
@@ -296,6 +370,10 @@
                             <td colspan="3" class="ps-3 py-3 text-uppercase text-dark">{{ __('Grand Total / الإجمالي الكلي') }}:</td>
                             <td class="text-center py-3">
                                 <span class="badge bg-dark font-monospace fs-6 px-2 py-1">{{ $grandSeats }}</span>
+                            </td>
+                            <td class="text-center py-3">
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">{{ $grandCompleteCount ?? 0 }}</span>
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ $grandPendingCount ?? 0 }}</span>
                             </td>
                             <td class="text-end py-3 font-monospace text-dark">{{ format_currency($grandSales) }}</td>
                             <td class="text-end py-3 font-monospace text-success">{{ format_currency($grandCashIn) }}</td>

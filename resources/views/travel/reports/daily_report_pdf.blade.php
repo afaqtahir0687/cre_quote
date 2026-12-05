@@ -285,41 +285,83 @@
         </tr>
     </table>
 
-    {{-- 5 KPI Metric Cards --}}
+    {{-- 6 KPI Metric Cards --}}
     <table class="kpi-table">
         <tr>
-            <td style="width: 20%;">
+            <td style="width: 16.5%;">
                 <div class="kpi-card kpi-primary">
                     <div class="kpi-label">{{ __('Total Seats Booked') }}</div>
-                    <div class="kpi-num">{{ number_format($grandSeats) }} <span style="font-size: 6pt;">{{ __('Seats') }}</span></div>
+                    <div class="kpi-num">{{ number_format($grandSeats) }} <span style="font-size: 5.5pt;">({{ $grandCompleteCount ?? 0 }}P / {{ $grandPendingCount ?? 0 }}D)</span></div>
                 </div>
             </td>
-            <td style="width: 20%;">
+            <td style="width: 16.5%;">
                 <div class="kpi-card">
                     <div class="kpi-label">{{ __('Gross Sales') }}</div>
                     <div class="kpi-num">{{ currency_symbol() }} {{ number_format($grandSales, 2) }}</div>
                 </div>
             </td>
-            <td style="width: 20%;">
+            <td style="width: 17%;">
                 <div class="kpi-card kpi-success">
                     <div class="kpi-label">{{ __('Cash Collected') }} (IN)</div>
                     <div class="kpi-num text-success">+{{ currency_symbol() }} {{ number_format($grandCashIn, 2) }}</div>
                 </div>
             </td>
-            <td style="width: 20%;">
+            <td style="width: 17%;">
+                <div class="kpi-card" style="background-color: #fffbeb; border-color: #fde68a; color: #b45309;">
+                    <div class="kpi-label" style="color: #b45309;">{{ __('Pending Due') }}</div>
+                    <div class="kpi-num" style="color: #dc2626;">{{ currency_symbol() }} {{ number_format($grandPendingDue, 2) }}</div>
+                </div>
+            </td>
+            <td style="width: 16%;">
                 <div class="kpi-card kpi-danger">
-                    <div class="kpi-label">{{ __('Expenses Paid') }} (OUT)</div>
+                    <div class="kpi-label">{{ __('Expenses') }} (OUT)</div>
                     <div class="kpi-num text-danger">-{{ currency_symbol() }} {{ number_format($grandExpenses, 2) }}</div>
                 </div>
             </td>
-            <td style="width: 20%;">
+            <td style="width: 17%;">
                 <div class="kpi-card kpi-dark">
-                    <div class="kpi-label" style="color: #93c5fd;">{{ __('Net Cash Handover') }}</div>
+                    <div class="kpi-label" style="color: #93c5fd;">{{ __('Net Cash') }}</div>
                     <div class="kpi-num" style="color: #34d399;">{{ currency_symbol() }} {{ number_format($grandNetCash, 2) }}</div>
                 </div>
             </td>
         </tr>
     </table>
+
+    @if($isAdmin && isset($shopStats) && count($shopStats) > 0)
+    <div class="section-bar" style="background-color: #1e293b;">
+        0. {{ __('PER-SHOP / BRANCH RECORD SUMMARY') }} / {{ __('ملخص الفروع والمكاتب') }}
+    </div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>{{ __('Shop / Branch') }}</th>
+                <th class="text-center" style="width: 36px;">{{ __('Staff') }}</th>
+                <th class="text-center" style="width: 36px;">{{ __('Seats') }}</th>
+                <th class="text-center" style="width: 55px;">{{ __('Comp / Pend') }}</th>
+                <th class="text-right" style="width: 65px;">{{ __('Gross Sales') }}</th>
+                <th class="text-right" style="width: 65px;">{{ __('Paid (IN)') }}</th>
+                <th class="text-right" style="width: 60px;">{{ __('Pending Due') }}</th>
+                <th class="text-right" style="width: 58px;">{{ __('Expenses') }}</th>
+                <th class="text-right" style="width: 68px;">{{ __('Net Cash') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($shopStats as $shSt)
+            <tr>
+                <td class="fw-bold">{{ $shSt['name'] }}</td>
+                <td class="text-center">{{ $shSt['active_staff_count'] }}</td>
+                <td class="text-center fw-bold text-mono">{{ $shSt['seats_count'] }}</td>
+                <td class="text-center text-mono"><span class="text-success fw-bold">{{ $shSt['complete_count'] }}</span> / <span class="text-danger fw-bold">{{ $shSt['pending_count'] }}</span></td>
+                <td class="text-right text-mono">{{ number_format($shSt['gross_sales'], 2) }}</td>
+                <td class="text-right text-mono text-success fw-bold">+{{ number_format($shSt['cash_collected'], 2) }}</td>
+                <td class="text-right text-mono text-danger">{{ number_format($shSt['balance_due'], 2) }}</td>
+                <td class="text-right text-mono text-danger">-{{ number_format($shSt['expenses'], 2) }}</td>
+                <td class="text-right text-mono fw-bold" style="color: {{ $shSt['net_cash'] >= 0 ? '#15803d' : '#b91c1c' }};">{{ currency_symbol() }} {{ number_format($shSt['net_cash'], 2) }}</td>
+            </tr>
+            @endforeach
+        </tbody>
+    </table>
+    @endif
 
     {{-- SECTION 1: Per-Employee Daily Performance & Cash Position Summary --}}
     <div class="section-bar">
@@ -336,12 +378,13 @@
                 <th style="width: 24px;" class="text-center">#</th>
                 <th>{{ __('Employee / Agent') }}</th>
                 <th>{{ __('Branch / Office') }}</th>
-                <th class="text-center" style="width: 50px;">{{ __('Seats') }}</th>
-                <th class="text-right" style="width: 70px;">{{ __('Gross Sales') }}</th>
-                <th class="text-right" style="width: 70px;">{{ __('Cash In') }}</th>
-                <th class="text-right" style="width: 65px;">{{ __('Due Balance') }}</th>
-                <th class="text-right" style="width: 70px;">{{ __('Expenses') }}</th>
-                <th class="text-right" style="width: 75px;">{{ __('Net Cash') }}</th>
+                <th class="text-center" style="width: 40px;">{{ __('Seats') }}</th>
+                <th class="text-center" style="width: 52px;">{{ __('Paid / Pend') }}</th>
+                <th class="text-right" style="width: 65px;">{{ __('Gross Sales') }}</th>
+                <th class="text-right" style="width: 65px;">{{ __('Cash In') }}</th>
+                <th class="text-right" style="width: 60px;">{{ __('Due Balance') }}</th>
+                <th class="text-right" style="width: 60px;">{{ __('Expenses') }}</th>
+                <th class="text-right" style="width: 70px;">{{ __('Net Cash') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -351,6 +394,7 @@
                     <td class="fw-bold">{{ $stat['name'] }}</td>
                     <td>{{ $stat['office'] }}</td>
                     <td class="text-center fw-bold text-mono">{{ $stat['seats_count'] }}</td>
+                    <td class="text-center text-mono"><span class="text-success fw-bold">{{ $stat['complete_count'] ?? 0 }}</span> / <span class="text-danger fw-bold">{{ $stat['pending_count'] ?? 0 }}</span></td>
                     <td class="text-right text-mono">{{ number_format($stat['gross_sales'], 2) }}</td>
                     <td class="text-right text-mono text-success fw-bold">+{{ number_format($stat['cash_collected'], 2) }}</td>
                     <td class="text-right text-mono text-danger">{{ number_format($stat['balance_due'], 2) }}</td>
@@ -361,7 +405,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="9" class="text-center" style="padding: 10px; color: #64748b;">
+                    <td colspan="10" class="text-center" style="padding: 10px; color: #64748b;">
                         {{ __('No employee activity or bookings recorded for this date.') }}
                     </td>
                 </tr>
@@ -371,6 +415,7 @@
             <tr class="total-row">
                 <th colspan="3" class="text-right">{{ __('GRAND TOTAL') }} / {{ __('الإجمالي العام') }}:</th>
                 <th class="text-center text-mono fw-bold">{{ $grandSeats }}</th>
+                <th class="text-center text-mono fw-bold"><span class="text-success">{{ $grandCompleteCount ?? 0 }}</span> / <span class="text-danger">{{ $grandPendingCount ?? 0 }}</span></th>
                 <th class="text-right text-mono fw-bold">{{ currency_symbol() }} {{ number_format($grandSales, 2) }}</th>
                 <th class="text-right text-mono text-success fw-bold">+{{ currency_symbol() }} {{ number_format($grandCashIn, 2) }}</th>
                 <th class="text-right text-mono text-danger fw-bold">{{ currency_symbol() }} {{ number_format($grandPendingDue, 2) }}</th>

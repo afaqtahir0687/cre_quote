@@ -9,6 +9,10 @@ use App\Models\Quote;
 use App\Models\JobOrder;
 use App\Models\Invoice;
 use App\Models\Customer;
+use App\Models\Employee;
+use App\Models\TravelBooking;
+use App\Scopes\ShopScope;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class SuperAdminController extends Controller
@@ -34,6 +38,7 @@ class SuperAdminController extends Controller
         // Detailed shops list with statistics
         $shops = Shop::withCount([
             'users',
+            'employees' => fn($q) => $q->withoutGlobalScopes(),
             'customers' => fn($q) => $q->withoutGlobalScopes(),
             'quotes' => fn($q) => $q->withoutGlobalScopes(),
             'jobOrders' => fn($q) => $q->withoutGlobalScopes(),
@@ -43,7 +48,14 @@ class SuperAdminController extends Controller
         ->latest('id')
         ->paginate(15);
 
-        // Calculate revenue per shop
+        $todayStr = Carbon::today()->format('Y-m-d');
+        $allShopIds = Shop::pluck('id')->all();
+        $breakdown = \App\Services\TravelAnalyticsService::buildDashboardBreakdown($allShopIds);
+        $travelByShop = collect($breakdown['shopBreakdown'])->keyBy('shop_id');
+        $employeeTravelBreakdown = $breakdown['employeeBreakdown'];
+        $dailyTravelSummary = $breakdown['daily'];
+
+        // Calculate revenue & travel stats per shop
         foreach ($shops as $shop) {
             $shop->total_revenue = Invoice::withoutGlobalScopes()
                 ->where('shop_id', $shop->id)
@@ -54,6 +66,16 @@ class SuperAdminController extends Controller
                 ->where('shop_id', $shop->id)
                 ->where('status', '!=', 'Cancelled')
                 ->sum('balance_due');
+
+            $tb = $travelByShop->get($shop->id);
+            $shop->travel_records = $tb['total_records'] ?? 0;
+            $shop->travel_complete_count = $tb['complete_count'] ?? 0;
+            $shop->travel_pending_count = $tb['pending_count'] ?? 0;
+            $shop->travel_paid = $tb['complete_amount'] ?? 0.0;
+            $shop->travel_pending = $tb['pending_amount'] ?? 0.0;
+            $shop->travel_today_records = $tb['today_records'] ?? 0;
+            $shop->travel_today_paid = $tb['today_complete_amount'] ?? 0.0;
+            $shop->travel_today_pending = $tb['today_pending_amount'] ?? 0.0;
         }
 
         return view('super_admin.dashboard', compact(
@@ -68,7 +90,9 @@ class SuperAdminController extends Controller
             'totalInvoices',
             'totalRevenue',
             'totalReceivable',
-            'shops'
+            'shops',
+            'employeeTravelBreakdown',
+            'dailyTravelSummary'
         ));
     }
 

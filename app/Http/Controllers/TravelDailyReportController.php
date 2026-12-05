@@ -97,23 +97,26 @@ class TravelDailyReportController extends Controller
             ->whereIn('shop_id', $allowedShopIds)
             ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
             ->where('booking_status', '!=', 'cancelled')
-            ->with(['trip', 'customer', 'creator', 'employee', 'shop']);
+            ->with(['trip', 'customer', 'creator.employee', 'employee.user', 'shop']);
 
         // 3. Query Expenses
         $expensesQuery = Expense::withoutGlobalScope(ShopScope::class)
             ->whereIn('shop_id', $allowedShopIds)
             ->whereBetween('expense_date', [$startDate, $endDate])
-            ->with(['shop', 'user', 'employee']);
+            ->with(['shop', 'user.employee', 'employee.user']);
 
         // Filter: Specific Office / Branch
         $selectedOffice = null;
+        $filteredShopIds = $allowedShopIds;
         if ($isAdmin && $request->filled('shop_id')) {
             $shopId = (int) $request->shop_id;
             $bookingsQuery->where('shop_id', $shopId);
             $expensesQuery->where('shop_id', $shopId);
             $selectedOffice = Shop::find($shopId);
+            $filteredShopIds = [$shopId];
         } elseif (!$isAdmin) {
             $selectedOffice = $user->shop;
+            $filteredShopIds = $user->shop_id ? [$user->shop_id] : $allowedShopIds;
         }
 
         // Filter: Specific Employee / User
@@ -131,7 +134,12 @@ class TravelDailyReportController extends Controller
                 }
             });
 
-            $expensesQuery->where('user_id', $userId);
+            $expensesQuery->where(function ($q) use ($userId, $filterEmp) {
+                $q->where('user_id', $userId);
+                if ($filterEmp) {
+                    $q->orWhere('employee_id', $filterEmp->id);
+                }
+            });
         } elseif (!$isAdmin) {
             // Employee sees strictly their own bookings & own expenses
             $currentEmp = $user->employee;
@@ -154,96 +162,154 @@ class TravelDailyReportController extends Controller
         $bookings = $bookingsQuery->latest('created_at')->get();
         $expenses = $expensesQuery->latest('expense_date')->latest('id')->get();
 
-        // 4. Per-Staff Aggregation Matrix
+        // 4. Per-Shop & Per-Staff Aggregation Matrices
+        $shopStats = [];
+        $shopsInScope = Shop::whereIn('id', $filteredShopIds)
+            ->orderByRaw('CASE WHEN parent_shop_id IS NULL THEN 0 ELSE 1 END, id ASC')
+            ->get();
+        foreach ($shopsInScope as $sh) {
+            $shopStats[$sh->id] = [
+                'shop_id' => $sh->id,
+                'name' => $sh->name,
+                'is_branch' => !empty($sh->parent_shop_id),
+                'seats_count' => 0,
+                'complete_count' => 0,
+                'pending_count' => 0,
+                'gross_sales' => 0.0,
+                'cash_collected' => 0.0,
+                'balance_due' => 0.0,
+                'expenses' => 0.0,
+                'expenses_count' => 0,
+                'net_cash' => 0.0,
+                'active_staff_keys' => [],
+            ];
+        }
+
         $staffStats = [];
+        if ($isAdmin && !$request->filled('user_id')) {
+            $registeredEmployees = Employee::withoutGlobalScope(ShopScope::class)
+                ->whereIn('shop_id', $filteredShopIds)
+                ->with(['user', 'shop'])
+                ->orderBy('name')
+                ->get();
+
+            foreach ($registeredEmployees as $emp) {
+                $empKey = 'emp_' . $emp->id;
+                $staffStats[$empKey] = [
+                    'key' => $empKey,
+                    'employee_id' => $emp->id,
+                    'user_id' => $emp->user_id,
+                    'name' => $emp->name,
+                    'designation' => $emp->designation ?: __('Staff'),
+                    'phone' => $emp->phone ?: ($emp->user?->phone ?? null),
+                    'shop_id' => $emp->shop_id,
+                    'office' => $emp->shop ? $emp->shop->name : __('Office'),
+                    'seats_count' => 0,
+                    'complete_count' => 0,
+                    'pending_count' => 0,
+                    'booking_refs' => [],
+                    'gross_sales' => 0.0,
+                    'cash_collected' => 0.0,
+                    'balance_due' => 0.0,
+                    'expenses' => 0.0,
+                    'expenses_count' => 0,
+                    'net_cash' => 0.0,
+                ];
+            }
+        }
+
+        $grandCompleteCount = 0;
+        $grandPendingCount = 0;
 
         foreach ($bookings as $b) {
-            $key = null;
-            $name = null;
-            $designation = null;
-            $officeName = $b->shop ? $b->shop->name : __('Office');
-
-            if ($b->employee) {
-                $key = 'emp_' . $b->employee->id;
-                $name = $b->employee->name;
-                $designation = $b->employee->designation;
-            } elseif ($b->creator) {
-                $key = 'user_' . $b->creator->id;
-                $name = $b->creator->name;
-                $designation = $b->creator->role ? ucfirst($b->creator->role) : __('Staff');
-            } elseif (!empty($b->salesman_name)) {
-                $key = 'name_' . md5($b->salesman_name);
-                $name = $b->salesman_name;
-                $designation = __('Booking Agent');
+            $actor = \App\Services\TravelAnalyticsService::resolveBookingActor($b);
+            $key = $actor['key'];
+            $isComplete = \App\Services\TravelAnalyticsService::isPaymentComplete($b);
+            if ($isComplete) {
+                $grandCompleteCount++;
             } else {
-                $key = 'direct_online';
-                $name = __('Direct / Front Desk');
-                $designation = __('System');
+                $grandPendingCount++;
             }
 
             if (!isset($staffStats[$key])) {
                 $staffStats[$key] = [
-                    'key'            => $key,
-                    'name'           => $name,
-                    'designation'    => $designation,
-                    'office'         => $officeName,
-                    'seats_count'    => 0,
-                    'booking_refs'   => [],
-                    'gross_sales'    => 0.0,
+                    'key' => $key,
+                    'employee_id' => $actor['employee_id'],
+                    'user_id' => $actor['user_id'],
+                    'name' => $actor['name'],
+                    'designation' => $actor['designation'],
+                    'phone' => $actor['phone'],
+                    'shop_id' => $actor['shop_id'],
+                    'office' => $actor['office'],
+                    'seats_count' => 0,
+                    'complete_count' => 0,
+                    'pending_count' => 0,
+                    'booking_refs' => [],
+                    'gross_sales' => 0.0,
                     'cash_collected' => 0.0,
-                    'balance_due'    => 0.0,
-                    'expenses'       => 0.0,
+                    'balance_due' => 0.0,
+                    'expenses' => 0.0,
                     'expenses_count' => 0,
-                    'net_cash'       => 0.0,
+                    'net_cash' => 0.0,
                 ];
             }
 
             $staffStats[$key]['seats_count'] += 1;
+            $staffStats[$key]['complete_count'] += $isComplete ? 1 : 0;
+            $staffStats[$key]['pending_count'] += $isComplete ? 0 : 1;
             $staffStats[$key]['booking_refs'][$b->booking_reference] = true;
             $staffStats[$key]['gross_sales'] += (float) $b->total_amount;
             $staffStats[$key]['cash_collected'] += (float) $b->paid_amount;
             $staffStats[$key]['balance_due'] += (float) $b->balance_due;
+
+            $sid = (int) $b->shop_id;
+            if (isset($shopStats[$sid])) {
+                $shopStats[$sid]['seats_count'] += 1;
+                $shopStats[$sid]['complete_count'] += $isComplete ? 1 : 0;
+                $shopStats[$sid]['pending_count'] += $isComplete ? 0 : 1;
+                $shopStats[$sid]['gross_sales'] += (float) $b->total_amount;
+                $shopStats[$sid]['cash_collected'] += (float) $b->paid_amount;
+                $shopStats[$sid]['balance_due'] += (float) $b->balance_due;
+                $shopStats[$sid]['active_staff_keys'][$key] = true;
+            }
         }
 
         foreach ($expenses as $exp) {
-            $key = null;
-            $name = null;
-            $designation = null;
-            $officeName = $exp->shop ? $exp->shop->name : __('Office');
-
-            if ($exp->employee) {
-                $key = 'emp_' . $exp->employee->id;
-                $name = $exp->employee->name;
-                $designation = $exp->employee->designation;
-            } elseif ($exp->user) {
-                $key = 'user_' . $exp->user->id;
-                $name = $exp->user->name;
-                $designation = $exp->user->role ? ucfirst($exp->user->role) : __('Staff');
-            } else {
-                $key = 'office_' . $exp->shop_id;
-                $name = $officeName . ' ' . __('Office');
-                $designation = __('Branch Expense');
-            }
+            $actor = \App\Services\TravelAnalyticsService::resolveExpenseActor($exp);
+            $key = $actor['key'];
 
             if (!isset($staffStats[$key])) {
                 $staffStats[$key] = [
-                    'key'            => $key,
-                    'name'           => $name,
-                    'designation'    => $designation,
-                    'office'         => $officeName,
-                    'seats_count'    => 0,
-                    'booking_refs'   => [],
-                    'gross_sales'    => 0.0,
+                    'key' => $key,
+                    'employee_id' => $actor['employee_id'],
+                    'user_id' => $actor['user_id'],
+                    'name' => $actor['name'],
+                    'designation' => $actor['designation'],
+                    'phone' => $actor['phone'],
+                    'shop_id' => $actor['shop_id'],
+                    'office' => $actor['office'],
+                    'seats_count' => 0,
+                    'complete_count' => 0,
+                    'pending_count' => 0,
+                    'booking_refs' => [],
+                    'gross_sales' => 0.0,
                     'cash_collected' => 0.0,
-                    'balance_due'    => 0.0,
-                    'expenses'       => 0.0,
+                    'balance_due' => 0.0,
+                    'expenses' => 0.0,
                     'expenses_count' => 0,
-                    'net_cash'       => 0.0,
+                    'net_cash' => 0.0,
                 ];
             }
 
             $staffStats[$key]['expenses'] += (float) $exp->amount;
             $staffStats[$key]['expenses_count'] += 1;
+
+            $sid = (int) $exp->shop_id;
+            if (isset($shopStats[$sid])) {
+                $shopStats[$sid]['expenses'] += (float) $exp->amount;
+                $shopStats[$sid]['expenses_count'] += 1;
+                $shopStats[$sid]['active_staff_keys'][$key] = true;
+            }
         }
 
         // Finalize calculations
@@ -253,8 +319,25 @@ class TravelDailyReportController extends Controller
         }
         unset($st);
 
-        // Sort by seats booked descending
-        uasort($staffStats, fn($a, $b) => $b['seats_count'] <=> $a['seats_count']);
+        foreach ($shopStats as &$shSt) {
+            $shSt['active_staff_count'] = count($shSt['active_staff_keys']);
+            $shSt['net_cash'] = $shSt['cash_collected'] - $shSt['expenses'];
+            unset($shSt['active_staff_keys']);
+        }
+        unset($shSt);
+
+        // Sort by seats booked descending, then cash collected, then name
+        uasort($staffStats, function ($a, $b) {
+            $seatCmp = $b['seats_count'] <=> $a['seats_count'];
+            if ($seatCmp !== 0) {
+                return $seatCmp;
+            }
+            $expCmp = $b['expenses'] <=> $a['expenses'];
+            if ($expCmp !== 0) {
+                return $expCmp;
+            }
+            return strcasecmp($a['name'], $b['name']);
+        });
 
         // 5. Grand Totals
         $grandSeats = $bookings->count();
@@ -275,8 +358,11 @@ class TravelDailyReportController extends Controller
         return compact(
             'bookings',
             'expenses',
+            'shopStats',
             'staffStats',
             'grandSeats',
+            'grandCompleteCount',
+            'grandPendingCount',
             'grandSales',
             'grandCashIn',
             'grandPendingDue',

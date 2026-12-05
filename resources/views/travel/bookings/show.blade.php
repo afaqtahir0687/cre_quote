@@ -53,7 +53,8 @@
             <i class="fas fa-file-pdf me-2"></i> {{ __('Download A5 PDF') }}
         </a>
         <a href="{{ route('travel.bookings.edit', $booking->id) }}" class="btn btn-outline-info d-flex align-items-center shadow-sm">
-            <i class="fas fa-edit me-2"></i> {{ __('Edit') }}
+            <i class="fas {{ $booking->trip && $booking->trip->isPastTrip() ? 'fa-money-bill-wave' : 'fa-edit' }} me-2"></i>
+            {{ $booking->trip && $booking->trip->isPastTrip() ? __('Update Payment') : __('Edit') }}
         </a>
         @if($booking->invoice)
             <a href="{{ route('invoices.show', $booking->invoice_id) }}" class="btn btn-outline-success d-flex align-items-center shadow-sm">
@@ -423,6 +424,44 @@
                     <span class="small text-dark font-monospace">{{ $booking->created_at->format('d M Y, h:i A') }}</span>
                 </div>
             </div>
+
+            @if($booking->booking_status === 'confirmed' && $totBal > 0)
+                <div class="mt-3 p-3 rounded-3 border border-warning bg-warning-subtle bg-opacity-25">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold text-dark mb-0 small">
+                            <i class="fas fa-hand-holding-usd text-success me-1"></i>
+                            {{ __('Collect Pending Balance / تحصيل المتبقي') }}
+                        </h6>
+                        <span class="badge bg-danger text-white font-monospace">{{ format_currency($totBal) }}</span>
+                    </div>
+                    <form action="{{ route('travel.bookings.collect_payment', $booking->id) }}" method="POST">
+                        @csrf
+                        <div class="row g-2 align-items-end">
+                            <div class="col-6">
+                                <label class="form-label extra-small fw-bold text-dark mb-1">{{ __('Receive Amount') }}</label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-white fw-bold">{{ currency_symbol() }}</span>
+                                    <input type="number" step="0.01" min="0.01" max="{{ round($totBal, 2) }}" name="receive_amount" class="form-control font-monospace fw-bold text-success" value="{{ number_format($totBal, 2, '.', '') }}" required>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label extra-small fw-bold text-dark mb-1">{{ __('Payment Method') }}</label>
+                                <select name="payment_method" class="form-select form-select-sm" required>
+                                    <option value="cash">{{ __('Cash (نقدي)') }}</option>
+                                    <option value="bank_transfer">{{ __('Bank Transfer') }}</option>
+                                    <option value="card">{{ __('Card (شبكة)') }}</option>
+                                    <option value="online">{{ __('Online') }}</option>
+                                </select>
+                            </div>
+                            <div class="col-12 mt-2">
+                                <button type="submit" class="btn btn-success btn-sm w-100 fw-bold shadow-xs">
+                                    <i class="fas fa-check-circle me-1"></i> {{ __('Confirm & Clear Pending Payment') }}
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            @endif
 
             <!-- Cancellation Warning or Action -->
             @if($booking->booking_status === 'confirmed')

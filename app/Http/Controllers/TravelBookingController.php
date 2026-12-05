@@ -682,19 +682,71 @@ class TravelBookingController extends Controller
     }
 
     /**
-     * Show form for editing passenger booking.
+     * Compute normalized paid amount, balance due, and payment status.
+     */
+    private function computePaymentMetrics(float $totalAmount, float $paidAmount): array
+    {
+        $total = max(0.0, round($totalAmount, 2));
+        $paid = min($total, max(0.0, round($paidAmount, 2)));
+        $due = max(0.0, round($total - $paid, 2));
+
+        $status = 'unpaid';
+        if ($due <= 0.009 && $total > 0) {
+            $status = 'paid';
+            $due = 0.0;
+        } elseif ($paid > 0) {
+            $status = 'partial';
+        }
+
+        return [
+            'total_amount' => $total,
+            'paid_amount' => $paid,
+            'balance_due' => $due,
+            'payment_status' => $status,
+        ];
+    }
+
+    /**
+     * Sync linked Invoice totals and payment status across all confirmed seats sharing it.
+     */
+    private function syncLinkedInvoice(?int $invoiceId, string $paymentMethod): void
+    {
+        if (!$invoiceId) {
+            return;
+        }
+        $invoice = Invoice::find($invoiceId);
+        if (!$invoice) {
+            return;
+        }
+
+        $linkedBookings = TravelBooking::where('invoice_id', $invoiceId)
+            ->where('booking_status', 'confirmed')
+            ->get();
+
+        if ($linkedBookings->isEmpty()) {
+            return;
+        }
+
+        $total = (float) $linkedBookings->sum('total_amount');
+        $paid = (float) $linkedBookings->sum('paid_amount');
+        $due = max(0.0, round($total - $paid, 2));
+        $invStatus = $due <= 0.009 && $total > 0 ? 'Paid' : ($paid > 0 ? 'Partially Paid' : 'Unpaid');
+
+        $invoice->update([
+            'grand_total' => $total,
+            'amount_paid' => $paid,
+            'balance_due' => $due,
+            'status' => $invStatus,
+        ]);
+    }
+
+    /**
+     * Show form for editing passenger booking (payment-only mode when trip has departed).
      */
     public function edit($id)
     {
         $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop()->with('trip'))->findOrFail($id);
-
-        if ($booking->trip && $booking->trip->isPastTrip()) {
-            return redirect()->route('travel.bookings.show', $booking->id)
-                ->with('error', __('Notice: Trip :code has already departed on :date. Modifying booking details is locked. / تنبيه: الرحلة :code غادرت بتاريخ :date وتعديل الحجز مقفل.', [
-                    'code' => $booking->trip->trip_code,
-                    'date' => $booking->trip->departure_date ? $booking->trip->departure_date->format('d M Y') : ''
-                ]));
-        }
+        $isPastTrip = (bool) ($booking->trip && $booking->trip->isPastTrip());
 
         $trips = TravelTrip::forCurrentShop()
             ->activeUpcoming()
@@ -710,21 +762,37 @@ class TravelBookingController extends Controller
         $canAssignSalesman = auth()->user()->hasPermission('travel_bookings_assign_salesman');
         $isAdmin = $canChangePickup || $canAssignSalesman;
 
-        return view('travel.bookings.edit', compact('booking', 'trips', 'employees', 'isAdmin', 'canChangePickup', 'canAssignSalesman'));
+        return view('travel.bookings.edit', compact('booking', 'trips', 'employees', 'isAdmin', 'canChangePickup', 'canAssignSalesman', 'isPastTrip'));
     }
 
     /**
-     * Update passenger booking.
+     * Update passenger booking (for departed trips, strictly allow payment & notes updates only).
      */
     public function update(Request $request, $id)
     {
         $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop()->with('trip'))->findOrFail($id);
 
         if ($booking->trip && $booking->trip->isPastTrip()) {
+            $payValidated = $request->validate([
+                'paid_amount' => 'required|numeric|min:0',
+                'payment_method' => 'required|string|max:50',
+                'notes' => 'nullable|string',
+            ]);
+
+            $metrics = $this->computePaymentMetrics((float) $booking->total_amount, (float) $payValidated['paid_amount']);
+            $booking->update([
+                'paid_amount' => $metrics['paid_amount'],
+                'balance_due' => $metrics['balance_due'],
+                'payment_status' => $metrics['payment_status'],
+                'payment_method' => $payValidated['payment_method'],
+                'notes' => array_key_exists('notes', $payValidated) ? $payValidated['notes'] : $booking->notes,
+            ]);
+
+            $this->syncLinkedInvoice($booking->invoice_id, $payValidated['payment_method']);
+
             return redirect()->route('travel.bookings.show', $booking->id)
-                ->with('error', __('Cannot update booking (:ref). The trip has already departed on :date and records are locked. / لا يمكن تعديل الحجز :ref لأن الرحلة غادرت بتاريخ :date والسجلات مقفلة.', [
-                    'ref' => $booking->booking_reference,
-                    'date' => $booking->trip->departure_date ? $booking->trip->departure_date->format('d M Y') : ''
+                ->with('success', __('Payment updated successfully! Remaining balance: :due', [
+                    'due' => format_currency($metrics['balance_due']),
                 ]));
         }
 
@@ -883,18 +951,90 @@ class TravelBookingController extends Controller
 
         $booking->update($validated);
 
-        if ($booking->invoice) {
-            $booking->invoice->update([
-                'total' => $totalAmount,
-                'paid_amount' => $paidAmount,
-                'balance_due' => $balanceDue,
-                'status' => $paymentStatus === 'paid' ? 'Paid' : ($paidAmount > 0 ? 'Partially Paid' : 'Unpaid'),
-                'payment_method' => $validated['payment_method'],
-            ]);
-        }
+        $this->syncLinkedInvoice($booking->invoice_id, $validated['payment_method']);
 
         return redirect()->route('travel.bookings.show', $booking->id)
             ->with('success', __('Booking updated successfully!'));
+    }
+
+    /**
+     * Collect pending balance payment on an active or departed trip booking.
+     */
+    public function collectPayment(Request $request, $id)
+    {
+        $booking = $this->applyEmployeeScope(TravelBooking::forCurrentShop()->with('trip'))->findOrFail($id);
+
+        if ($booking->booking_status !== 'confirmed') {
+            return redirect()->back()->with('error', __('Cannot collect payment for a cancelled booking.'));
+        }
+
+        $validated = $request->validate([
+            'receive_amount' => 'required|numeric|min:0.01',
+            'payment_method' => 'required|string|max:50',
+        ]);
+
+        $groupBookings = $this->applyEmployeeScope(
+            TravelBooking::forCurrentShop()
+                ->where('booking_reference', $booking->booking_reference)
+                ->where('travel_trip_id', $booking->travel_trip_id)
+                ->where('booking_status', 'confirmed')
+                ->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END, id ASC', [$booking->id])
+        )->get();
+
+        if ($groupBookings->isEmpty()) {
+            $groupBookings = collect([$booking]);
+        }
+
+        $remainingToApply = (float) $validated['receive_amount'];
+        $appliedTotal = 0.0;
+        $invoiceIds = [];
+
+        DB::transaction(function () use ($groupBookings, &$remainingToApply, &$appliedTotal, &$invoiceIds, $validated) {
+            foreach ($groupBookings as $seatBooking) {
+                if ($remainingToApply <= 0.009) {
+                    break;
+                }
+                $seatDue = max(0.0, (float) $seatBooking->balance_due);
+                if ($seatDue <= 0.009) {
+                    continue;
+                }
+
+                $applyHere = min($seatDue, $remainingToApply);
+                $newPaid = (float) $seatBooking->paid_amount + $applyHere;
+                $metrics = $this->computePaymentMetrics((float) $seatBooking->total_amount, $newPaid);
+
+                $seatBooking->update([
+                    'paid_amount' => $metrics['paid_amount'],
+                    'balance_due' => $metrics['balance_due'],
+                    'payment_status' => $metrics['payment_status'],
+                    'payment_method' => $validated['payment_method'],
+                ]);
+
+                if ($seatBooking->invoice_id) {
+                    $invoiceIds[$seatBooking->invoice_id] = true;
+                }
+
+                $remainingToApply -= $applyHere;
+                $appliedTotal += $applyHere;
+            }
+
+            foreach (array_keys($invoiceIds) as $invId) {
+                $this->syncLinkedInvoice((int) $invId, $validated['payment_method']);
+            }
+        });
+
+        if ($appliedTotal <= 0) {
+            return redirect()->route('travel.bookings.show', $booking->id)
+                ->with('info', __('No pending balance remaining on this booking.'));
+        }
+
+        $newRemaining = (float) $groupBookings->fresh()->sum('balance_due');
+
+        return redirect()->route('travel.bookings.show', $booking->id)
+            ->with('success', __('Payment of :paid collected successfully! Remaining balance: :due', [
+                'paid' => format_currency($appliedTotal),
+                'due' => format_currency($newRemaining),
+            ]));
     }
 
     /**

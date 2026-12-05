@@ -125,9 +125,10 @@
         <x-slot name="thead">
             <th>{{ __('Shop / Branch') }}</th>
             <th>{{ __('Primary Admin') }}</th>
-            <th>{{ __('Quotes / Orders') }}</th>
-            <th>{{ __('Invoices') }}</th>
-            <th>{{ __('Collected Revenue') }}</th>
+            <th>{{ __('Staff / Records') }}</th>
+            <th>{{ __('Complete / Pending') }}</th>
+            <th>{{ __('Collected / Pending') }}</th>
+            <th>{{ __('Today (Daily)') }}</th>
             <th>{{ __('Status') }}</th>
             <th class="text-end pe-4">{{ __('Action') }}</th>
         </x-slot>
@@ -164,26 +165,30 @@
                 @endif
             </td>
             <td>
-                <span class="badge-soft badge-soft-primary">
-                    <i class="fas fa-file-invoice me-1"></i>{{ $shop->quotes_count }} {{ __('Quotes') }}
-                </span>
-                <span class="badge-soft badge-soft-info ms-1">
-                    <i class="fas fa-tasks me-1"></i>{{ $shop->jobOrders_count ?? $shop->job_orders_count }} {{ __('Orders') }}
-                </span>
+                <div class="fw-bold text-dark">{{ $shop->travel_records }} {{ __('Bookings') }} <span class="text-muted fw-normal small">({{ $shop->employees_count ?? 0 }} {{ __('Staff') }})</span></div>
+                <div class="text-muted extra-small">
+                    {{ $shop->quotes_count }} {{ __('Quotes') }} &bull; {{ $shop->invoices_count }} {{ __('Invoices') }}
+                </div>
             </td>
             <td>
-                <span class="fw-bold text-dark">{{ $shop->invoices_count }}</span>
-                <div class="text-muted small">{{ __('Invoices') }}</div>
+                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5">{{ $shop->travel_complete_count }} {{ __('Paid') }}</span>
+                <span class="badge {{ $shop->travel_pending_count > 0 ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-light text-muted border' }} px-2 py-0.5">{{ $shop->travel_pending_count }} {{ __('Due') }}</span>
             </td>
             <td>
-                <div class="fw-bold text-success">
-                    {{ $shop->currency_symbol ?? '$' }} {{ number_format($shop->total_revenue ?? 0, 2) }}
+                @php $cur = $shop->currency_symbol ?? '$'; @endphp
+                <div class="fw-bold text-success font-monospace">
+                    {{ $cur }} {{ number_format(($shop->travel_paid > 0 || $shop->travel_records > 0) ? $shop->travel_paid : ($shop->total_revenue ?? 0), 2) }}
                 </div>
-                @if(($shop->total_balance_due ?? 0) > 0)
-                <div class="text-danger extra-small">
-                    {{ __('Due') }}: {{ $shop->currency_symbol ?? '$' }} {{ number_format($shop->total_balance_due ?? 0, 2) }}
+                @php $dueAmt = ($shop->travel_records > 0) ? $shop->travel_pending : ($shop->total_balance_due ?? 0); @endphp
+                <div class="extra-small font-monospace {{ $dueAmt > 0 ? 'text-danger fw-bold' : 'text-muted' }}">
+                    {{ __('Pending') }}: {{ $cur }} {{ number_format($dueAmt, 2) }}
                 </div>
-                @endif
+            </td>
+            <td>
+                @php $cur = $shop->currency_symbol ?? '$'; @endphp
+                <div class="extra-small font-monospace text-success fw-bold">{{ __('Paid') }}: {{ $cur }} {{ number_format($shop->travel_today_paid ?? 0, 2) }}</div>
+                <div class="extra-small font-monospace {{ ($shop->travel_today_pending ?? 0) > 0 ? 'text-danger fw-bold' : 'text-muted' }}">{{ __('Due') }}: {{ $cur }} {{ number_format($shop->travel_today_pending ?? 0, 2) }}</div>
+                <div class="extra-small text-muted">{{ $shop->travel_today_records ?? 0 }} {{ __('today') }}</div>
             </td>
             <td>
                 @if($shop->isActive())
@@ -302,7 +307,7 @@
         </tr>
         @empty
         <tr>
-            <td colspan="7" class="text-center py-5 text-muted">
+            <td colspan="8" class="text-center py-5 text-muted">
                 <i class="fas fa-store-slash fa-3x mb-3 text-secondary opacity-50 d-block"></i>
                 {{ __('No shops registered yet. Click ":add" to get started!', ['add' => __('Add New Shop')]) }}
             </td>
@@ -310,6 +315,73 @@
         @endforelse
     </x-table>
 </x-card>
+
+@if(isset($dailyTravelSummary) && isset($employeeTravelBreakdown) && (count($employeeTravelBreakdown) > 0 || ($dailyTravelSummary['records'] ?? 0) > 0))
+<!-- Daily Snapshot + Employee-wise Breakdown Across All Shops -->
+<div class="card border-0 shadow-sm rounded-4 mt-4 overflow-hidden">
+    <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-0">
+                <i class="fas fa-users text-primary me-2"></i>{{ __('All Employees Breakdown (Daily Complete vs Pending & Overall Records)') }}
+            </h5>
+            <p class="text-muted extra-small mb-0">
+                {{ __('Today') }} ({{ date('d M Y') }}):
+                <strong class="text-dark">{{ $dailyTravelSummary['records'] ?? 0 }} {{ __('Records') }}</strong> &bull;
+                <strong class="text-success">{{ __('Paid') }}: ${{ number_format($dailyTravelSummary['complete_amount'] ?? 0, 2) }} ({{ $dailyTravelSummary['complete_count'] ?? 0 }})</strong> &bull;
+                <strong class="text-danger">{{ __('Pending') }}: ${{ number_format($dailyTravelSummary['pending_amount'] ?? 0, 2) }} ({{ $dailyTravelSummary['pending_count'] ?? 0 }})</strong>
+            </p>
+        </div>
+        <span class="badge bg-light text-dark border px-3 py-1 extra-small">{{ count($employeeTravelBreakdown) }} {{ __('Staff Members') }}</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table-modern align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>{{ __('Employee / Agent') }}</th>
+                    <th>{{ __('Shop / Branch') }}</th>
+                    <th class="text-center">{{ __('Total Records') }}</th>
+                    <th class="text-center">{{ __('Complete / Pending') }}</th>
+                    <th class="text-end">{{ __('Total Paid') }}</th>
+                    <th class="text-end">{{ __('Total Pending') }}</th>
+                    <th class="text-end">{{ __('Today Paid') }}</th>
+                    <th class="text-end">{{ __('Today Pending') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($employeeTravelBreakdown as $eb)
+                <tr>
+                    <td>
+                        <div class="fw-bold text-dark">{{ $eb['name'] }}</div>
+                        <div class="extra-small text-muted">{{ $eb['designation'] }}</div>
+                    </td>
+                    <td>
+                        <span class="badge bg-light text-dark border extra-small">
+                            <i class="fas fa-store text-primary me-1"></i>{{ $eb['office'] }}
+                        </span>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge bg-primary px-2 py-1 font-monospace">{{ $eb['total_records'] }}</span>
+                        <div class="extra-small text-muted mt-1">{{ __('Today') }}: {{ $eb['today_records'] }}</div>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5">{{ $eb['complete_count'] }} {{ __('Paid') }}</span>
+                        <span class="badge {{ $eb['pending_count'] > 0 ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-light text-muted border' }} px-2 py-0.5">{{ $eb['pending_count'] }} {{ __('Due') }}</span>
+                    </td>
+                    <td class="text-end font-monospace fw-bold text-success">{{ number_format($eb['complete_amount'], 2) }}</td>
+                    <td class="text-end font-monospace fw-bold {{ $eb['pending_amount'] > 0 ? 'text-danger' : 'text-muted' }}">{{ number_format($eb['pending_amount'], 2) }}</td>
+                    <td class="text-end font-monospace fw-bold text-success">{{ number_format($eb['today_complete_amount'], 2) }}</td>
+                    <td class="text-end font-monospace fw-bold {{ $eb['today_pending_amount'] > 0 ? 'text-danger' : 'text-muted' }}">{{ number_format($eb['today_pending_amount'], 2) }}</td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">{{ __('No employee records found.') }}</td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
 
 @include('super_admin.shops._status_modal')
 @endsection
