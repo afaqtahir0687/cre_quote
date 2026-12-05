@@ -262,7 +262,7 @@
 </div>
 
 <!-- Bookings Roster Table Card -->
-<x-card :padding="false" class="border-0 shadow-sm rounded-4 overflow-hidden">
+<x-card :padding="false" class="border-0 shadow-sm rounded-4">
     @if($bookings->isEmpty())
         <div class="text-center py-5">
             <i class="fas fa-ticket-alt fa-3x text-muted mb-3 opacity-25"></i>
@@ -440,7 +440,7 @@
                     <!-- Action Buttons -->
                     <td class="text-end pe-4">
                         <div class="dropdown">
-                            <button class="btn btn-sm btn-light" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <button class="btn btn-sm btn-light" type="button" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-expanded="false">
                                 <i class="fas fa-ellipsis-v"></i>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
@@ -466,8 +466,8 @@
                                 @else
                                     <li>
                                         <a class="dropdown-item {{ (float)$booking->balance_due > 0 ? 'text-success fw-bold' : 'text-info' }}" href="{{ route('travel.bookings.edit', $booking->id) }}">
-                                            <i class="fas fa-money-bill-wave me-2"></i>
-                                            {{ (float)$booking->balance_due > 0 ? __('Collect Pending Due') : __('Update Payment (Departed)') }}
+                                            <i class="fas fa-edit me-2"></i>
+                                            {{ (float)$booking->balance_due > 0 ? __('Edit / Collect Pending Due') : __('Edit (Payment / Notes)') }}
                                         </a>
                                     </li>
                                 @endif

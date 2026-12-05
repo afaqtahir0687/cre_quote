@@ -73,7 +73,18 @@ class TravelBookingController extends Controller
             if ($request->employee_id === 'admin') {
                 $query->whereNull('employee_id');
             } else {
-                $query->where('employee_id', $request->employee_id);
+                $empId = (int) $request->employee_id;
+                $empUserId = \App\Models\Employee::withoutGlobalScope(\App\Scopes\ShopScope::class)
+                    ->where('id', $empId)
+                    ->value('user_id');
+                $query->where(function ($q) use ($empId, $empUserId) {
+                    $q->where('employee_id', $empId);
+                    if ($empUserId) {
+                        $q->orWhere(function ($sub) use ($empUserId) {
+                            $sub->whereNull('employee_id')->where('created_by', $empUserId);
+                        });
+                    }
+                });
             }
         }
 
@@ -101,9 +112,16 @@ class TravelBookingController extends Controller
 
         $bookings = $query->paginate(15)->withQueryString();
         $trips = TravelTrip::forCurrentShop()->latest('id')->get();
-        $employees = $isAdmin ? \App\Models\Employee::orderBy('name')->get() : collect();
         $currentShop = current_shop();
         $branches = ($isAdmin && $currentShop && !$currentShop->parent_shop_id) ? $currentShop->branches : collect();
+        if ($isAdmin && $currentShop && !$currentShop->parent_shop_id) {
+            $employees = \App\Models\Employee::withoutGlobalScope(\App\Scopes\ShopScope::class)
+                ->whereIn('shop_id', $currentShop->allBranchAndParentShopIds())
+                ->orderBy('name')
+                ->get();
+        } else {
+            $employees = $isAdmin ? \App\Models\Employee::orderBy('name')->get() : collect();
+        }
 
         // Stats calculation: admins see overall stats, employees see ONLY their own stats
         $statsBase = TravelBooking::forCurrentShop();

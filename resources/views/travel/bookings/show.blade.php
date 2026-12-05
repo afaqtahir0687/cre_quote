@@ -53,8 +53,8 @@
             <i class="fas fa-file-pdf me-2"></i> {{ __('Download A5 PDF') }}
         </a>
         <a href="{{ route('travel.bookings.edit', $booking->id) }}" class="btn btn-outline-info d-flex align-items-center shadow-sm">
-            <i class="fas {{ $booking->trip && $booking->trip->isPastTrip() ? 'fa-money-bill-wave' : 'fa-edit' }} me-2"></i>
-            {{ $booking->trip && $booking->trip->isPastTrip() ? __('Update Payment') : __('Edit') }}
+            <i class="fas fa-edit me-2"></i>
+            {{ $booking->trip && $booking->trip->isPastTrip() ? __('Edit / Update Payment') : __('Edit') }}
         </a>
         @if($booking->invoice)
             <a href="{{ route('invoices.show', $booking->invoice_id) }}" class="btn btn-outline-success d-flex align-items-center shadow-sm">
