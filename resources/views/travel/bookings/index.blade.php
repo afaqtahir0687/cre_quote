@@ -366,6 +366,11 @@
                                         <i class="fas fa-map-marker-alt text-danger me-1"></i>{{ $booking->dropoff_location }}
                                     </span>
                                 @endif
+                                @if($booking->trip->isPastTrip())
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle extra-small" title="{{ __('Trip has departed — only payment updates allowed') }}">
+                                        <i class="fas fa-lock me-1"></i>{{ __('Departed (Payment Only)') }}
+                                    </span>
+                                @endif
                             </div>
                         @else
                             <span class="text-muted small">---</span>
