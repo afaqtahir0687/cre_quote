@@ -149,7 +149,7 @@ class TravelBooking extends Model
     public static function generateReference(int $shopId): string
     {
         $count = self::where('shop_id', $shopId)->count() + 1;
-        return 'BK-' . date('Ym') . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
+        return 'BK-' . travel_now()->format('Ym') . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
     }
 
     /**

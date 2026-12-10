@@ -296,7 +296,7 @@ Conditions:
         if (in_array($this->status, ['completed', 'cancelled'], true)) {
             return true;
         }
-        if ($this->departure_date && $this->departure_date->copy()->startOfDay()->lt(now()->startOfDay())) {
+        if ($this->departure_date && $this->departure_date->format('Y-m-d') < travel_now()->format('Y-m-d')) {
             return true;
         }
         return false;
@@ -321,7 +321,7 @@ Conditions:
         if ($this->status === 'completed') {
             return 'completed';
         }
-        if ($this->departure_date && $this->departure_date->copy()->startOfDay()->lt(now()->startOfDay())) {
+        if ($this->departure_date && $this->departure_date->format('Y-m-d') < travel_now()->format('Y-m-d')) {
             return 'departed';
         }
         return $this->status ?: 'upcoming';
@@ -421,9 +421,10 @@ Conditions:
      */
     public function scopeActiveUpcoming($query)
     {
-        return $query->where(function ($q) {
+        $todayStartStr = travel_now()->startOfDay()->format('Y-m-d H:i:s');
+        return $query->where(function ($q) use ($todayStartStr) {
             $q->whereNull('departure_date')
-              ->orWhere('departure_date', '>=', now()->startOfDay());
+              ->orWhere('departure_date', '>=', $todayStartStr);
         })->whereNotIn('status', ['completed', 'cancelled']);
     }
 
@@ -432,10 +433,11 @@ Conditions:
      */
     public function scopePastTrips($query)
     {
-        return $query->where(function ($q) {
-            $q->where(function ($sub) {
+        $todayStartStr = travel_now()->startOfDay()->format('Y-m-d H:i:s');
+        return $query->where(function ($q) use ($todayStartStr) {
+            $q->where(function ($sub) use ($todayStartStr) {
                 $sub->whereNotNull('departure_date')
-                    ->where('departure_date', '<', now()->startOfDay());
+                    ->where('departure_date', '<', $todayStartStr);
             })->orWhereIn('status', ['completed', 'cancelled']);
         });
     }
@@ -446,7 +448,7 @@ Conditions:
     public static function generateTripCode(int $shopId): string
     {
         $count = self::where('shop_id', $shopId)->count() + 1;
-        return 'TRIP-' . date('Y') . '-' . str_pad($count, 3, '0', STR_PAD_LEFT);
+        return 'TRIP-' . travel_now()->format('Y') . '-' . str_pad($count, 3, '0', STR_PAD_LEFT);
     }
 
     /**

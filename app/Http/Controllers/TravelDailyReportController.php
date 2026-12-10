@@ -48,30 +48,32 @@ class TravelDailyReportController extends Controller
         $allowedShopIds = $this->getAllowedShopIds($user);
         $isAdmin = $user->hasPermission('travel_daily_report_all');
 
-        // 1. Resolve Date Range
+        // 1. Resolve Date Range (Saudi Arabia / Asia/Riyadh timing)
         $datePreset = $request->get('date_preset', '');
-        $today = Carbon::today();
+        $nowKsa = travel_now();
+        $today = $nowKsa->copy()->startOfDay();
+        $yesterday = $today->copy()->subDay();
 
         if ($datePreset === 'today' || (empty($datePreset) && !$request->filled('start_date') && !$request->filled('date'))) {
             $startDate = $today->format('Y-m-d');
             $endDate = $startDate;
             $periodLabel = __('Today') . ' (' . $today->format('d M Y') . ')';
         } elseif ($datePreset === 'yesterday') {
-            $startDate = Carbon::yesterday()->format('Y-m-d');
+            $startDate = $yesterday->format('Y-m-d');
             $endDate = $startDate;
-            $periodLabel = __('Yesterday') . ' (' . Carbon::yesterday()->format('d M Y') . ')';
+            $periodLabel = __('Yesterday') . ' (' . $yesterday->format('d M Y') . ')';
         } elseif ($datePreset === 'this_week') {
-            $start = Carbon::now()->startOfWeek();
-            $end = Carbon::now()->endOfWeek();
+            $start = $nowKsa->copy()->startOfWeek();
+            $end = $nowKsa->copy()->endOfWeek();
             $startDate = $start->format('Y-m-d');
             $endDate = $end->format('Y-m-d');
             $periodLabel = __('This Week') . ' (' . $start->format('d M') . ' - ' . $end->format('d M Y') . ')';
         } elseif ($datePreset === 'this_month') {
-            $start = Carbon::now()->startOfMonth();
-            $end = Carbon::now()->endOfMonth();
+            $start = $nowKsa->copy()->startOfMonth();
+            $end = $nowKsa->copy()->endOfMonth();
             $startDate = $start->format('Y-m-d');
             $endDate = $end->format('Y-m-d');
-            $periodLabel = __('This Month') . ' (' . Carbon::now()->format('F Y') . ')';
+            $periodLabel = __('This Month') . ' (' . $nowKsa->format('F Y') . ')';
         } else {
             if ($request->filled('date')) {
                 $startDate = $request->date;
@@ -418,7 +420,7 @@ class TravelDailyReportController extends Controller
         $mpdf->WriteHTML($html);
 
         $prefix = ($data['reportType'] === 'staff_summary') ? 'Staff_Performance_Cash_Summary_' : 'Daily_Closing_Statement_';
-        $filename = $prefix . $data['startDate'] . '_' . date('His') . '.pdf';
+        $filename = $prefix . $data['startDate'] . '_' . travel_now()->format('His') . '.pdf';
         $disposition = $request->has('download') ? 'attachment' : 'inline';
 
         return response($mpdf->Output('', 'S'))

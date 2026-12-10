@@ -257,7 +257,7 @@
                 </div>
                 <div class="report-sub">
                     <b>{{ __('Ref') }}:</b> <span class="text-mono">{{ $closingRef }}</span><br>
-                    <b>{{ __('Printed') }}:</b> {{ now()->format('d/m/Y h:i A') }}
+                    <b>{{ __('Printed') }}:</b> {{ travel_now()->format('d/m/Y h:i A') }}
                 </div>
             </td>
         </tr>

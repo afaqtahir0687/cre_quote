@@ -211,7 +211,7 @@ Route::group(['middleware' => 'auth'], function () {
     Route::post('super-admin/switch-shop-all', [ShopController::class, 'switchShopAll'])->name('super_admin.switch_shop_all');
 
     // ================= TRAVEL & UMRAH AGENCY MODULE =================
-    Route::group(['prefix' => 'travel', 'as' => 'travel.', 'middleware' => 'shop.module:travel_tourism'], function () {
+    Route::group(['prefix' => 'travel', 'as' => 'travel.', 'middleware' => ['shop.module:travel_tourism', \App\Http\Middleware\SetTravelTimezone::class]], function () {
         // Trips Management
         Route::post('trips/{trip}/assign-employee', [\App\Http\Controllers\TravelTripController::class, 'assignEmployee'])->name('trips.assign_employee');
         Route::get('trips/{trip}/manifest', [\App\Http\Controllers\TravelTripController::class, 'manifest'])->name('trips.manifest');

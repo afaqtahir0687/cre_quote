@@ -670,7 +670,7 @@
         </table>
 
         <div class="footer-note" dir="{{ $dir }}">
-            {{ __('Thank you for traveling with us. Verified Official Travel Voucher.') }} &bull; <span dir="ltr">{{ now()->format('d M Y, h:i A') }}</span>
+            {{ __('Thank you for traveling with us. Verified Official Travel Voucher.') }} &bull; <span dir="ltr">{{ travel_now()->format('d M Y, h:i A') }}</span>
         </div>
     </div>
 

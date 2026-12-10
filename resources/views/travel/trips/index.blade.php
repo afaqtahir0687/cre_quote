@@ -195,10 +195,14 @@
                     <td class="text-nowrap">
                         <span class="d-none">{{ $trip->departure_date ? $trip->departure_date->format('Y-m-d') : '' }}</span>
                         <div class="fw-bold text-dark fs-6 d-flex align-items-center gap-1 flex-wrap">
+                            @php
+                                $depDayStr = $trip->departure_date ? $trip->departure_date->format('Y-m-d') : null;
+                                $saudiNow = travel_now();
+                            @endphp
                             <span><i class="far fa-calendar-alt text-primary me-1"></i>{{ $trip->departure_date ? $trip->departure_date->format('l, d M Y') : 'N/A' }}</span>
-                            @if($trip->departure_date && $trip->departure_date->isToday())
+                            @if($depDayStr && $depDayStr === $saudiNow->format('Y-m-d'))
                                 <span class="badge bg-success text-white extra-small px-2 py-0">{{ __('Today / اليوم') }}</span>
-                            @elseif($trip->departure_date && $trip->departure_date->isTomorrow())
+                            @elseif($depDayStr && $depDayStr === $saudiNow->copy()->addDay()->format('Y-m-d'))
                                 <span class="badge bg-info-subtle text-info border border-info-subtle extra-small px-2 py-0">{{ __('Tomorrow / غداً') }}</span>
                             @endif
                         </div>

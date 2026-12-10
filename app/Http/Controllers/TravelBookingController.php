@@ -425,13 +425,13 @@ class TravelBookingController extends Controller
                 if ($request->boolean('generate_invoice') && shop_has_module('invoices')) {
                     $shop = $trip->shop;
                     $invPrefix = $shop->invoice_prefix ?: 'INV-';
-                    $invNumber = $invPrefix . date('Ymd') . '-' . substr(md5(uniqid()), 0, 5);
+                    $invNumber = $invPrefix . travel_now()->format('Ymd') . '-' . substr(md5(uniqid()), 0, 5);
 
                     $invoice = Invoice::create([
                         'shop_id' => $shopId,
                         'customer_id' => $customerId,
                         'invoice_number' => $invNumber,
-                        'invoice_date' => now(),
+                        'invoice_date' => travel_now(),
                         'due_date' => $trip->departure_date,
                         'sub_total' => $totalTravelFare + $totalHotelExpense + $totalExtraCharges,
                         'discount' => $totalDiscount,

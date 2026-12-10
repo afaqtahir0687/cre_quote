@@ -38,7 +38,7 @@ class TravelTripController extends Controller
             $query->pastTrips()
                 ->orderByRaw("CASE WHEN departure_date IS NULL THEN 1 ELSE 0 END, departure_date DESC, id DESC");
         } elseif ($statusFilter === 'all') {
-            $todayStartStr = now()->startOfDay()->format('Y-m-d H:i:s');
+            $todayStartStr = travel_now()->startOfDay()->format('Y-m-d H:i:s');
             $query->orderByRaw("CASE WHEN departure_date IS NULL THEN 2 WHEN departure_date >= ? THEN 0 ELSE 1 END ASC", [$todayStartStr])
                 ->orderByRaw("CASE WHEN departure_date >= ? THEN departure_date ELSE '9999-12-31 23:59:59' END ASC", [$todayStartStr])
                 ->orderByRaw("departure_date DESC, id DESC");
@@ -556,7 +556,7 @@ class TravelTripController extends Controller
         $mpdf->WriteHTML($html);
 
         $prefix = $manifestType === 'driver' ? 'Driver-Manifest-' : 'Office-Manifest-';
-        $filename = $prefix . $trip->trip_code . '-' . date('Ymd') . '.pdf';
+        $filename = $prefix . $trip->trip_code . '-' . travel_now()->format('Ymd') . '.pdf';
         $disposition = request()->has('download') ? 'attachment' : 'inline';
 
         return response($mpdf->Output('', 'S'))

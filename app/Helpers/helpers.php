@@ -376,3 +376,23 @@ if (!function_exists('tdb')) {
         return \App\Services\TranslationService::translate($text, $targetLang);
     }
 }
+
+if (!function_exists('travel_timezone')) {
+    /**
+     * Canonical timezone for Umrah & Travel operations (Saudi Arabia Standard Time).
+     */
+    function travel_timezone(): string
+    {
+        return 'Asia/Riyadh';
+    }
+}
+
+if (!function_exists('travel_now')) {
+    /**
+     * Get the current Carbon instance in Saudi Arabia (Asia/Riyadh) timezone.
+     */
+    function travel_now(): \Carbon\Carbon
+    {
+        return \Carbon\Carbon::now(travel_timezone());
+    }
+}

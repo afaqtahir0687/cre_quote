@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\CheckShopStatus::class,
+            \App\Http\Middleware\SetTravelTimezone::class . ':auto',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

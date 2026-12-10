@@ -402,7 +402,7 @@
                         <tr>
                             <td class="text-muted fw-bold">{{ __('DATE / التاريخ') }}:</td>
                             <td class="text-end fw-bold">
-                                {{ $trip->departure_date ? $trip->departure_date->format('d/m/Y') : date('d/m/Y') }}
+                                {{ $trip->departure_date ? $trip->departure_date->format('d/m/Y') : travel_now()->format('d/m/Y') }}
                             </td>
                         </tr>
                         <tr>
@@ -724,7 +724,7 @@
 
         <!-- Generated Timestamp -->
         <div class="text-center text-muted extra-small mt-3 pt-2 border-top">
-            {{ __('Official Bus Trip Manifest & Passenger Statement Sheet') }} &bull; {{ __('Generated on:') }} {{ date('d M Y - h:i A') }} &bull; {{ __('Trip Code:') }} {{ $trip->trip_code }}
+            {{ __('Official Bus Trip Manifest & Passenger Statement Sheet') }} &bull; {{ __('Generated on:') }} {{ travel_now()->format('d M Y - h:i A') }} &bull; {{ __('Trip Code:') }} {{ $trip->trip_code }}
         </div>
 
     </div>

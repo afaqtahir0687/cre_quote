@@ -141,8 +141,8 @@
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-light text-primary border-end-0"><i class="fas fa-calendar-day"></i></span>
                         <input type="date" id="tripDepartureDateFilter" class="form-control" 
-                               min="{{ date('Y-m-d') }}"
-                               value="{{ date('Y-m-d') }}"
+                               min="{{ travel_now()->format('Y-m-d') }}"
+                               value="{{ travel_now()->format('Y-m-d') }}"
                                placeholder="YYYY-MM-DD" title="{{ __('Pick a departure date to filter trips') }}">
                         <button type="button" class="btn btn-outline-secondary btn-sm" id="clearTripDateFilterBtn" title="{{ __('Show all scheduled trips') }}">
                             <i class="fas fa-calendar-check me-1"></i> {{ __('All Dates') }}
@@ -2433,9 +2433,9 @@
             initSearchableFilterSelect(el);
         });
 
-        // Initialize Departure Date Calendar Filter
+        // Initialize Departure Date Calendar Filter (strictly Saudi Arabia / Asia/Riyadh date)
         const dateFilterInput = document.getElementById('tripDepartureDateFilter');
-        const todayDateStr = '{{ date("Y-m-d") }}';
+        const todayDateStr = '{{ travel_now()->format("Y-m-d") }}';
         if (dateFilterInput) {
             dateFilterInput.value = todayDateStr;
             updateFilterDayBadge(todayDateStr);
@@ -2446,19 +2446,12 @@
                     filterTripsByDate(null);
                     return;
                 }
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-                const parts = val.split('-');
-                if (parts.length === 3) {
-                    const chosen = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-                    chosen.setHours(0, 0, 0, 0);
-                    if (chosen < today) {
-                        showPastDateSweetAlert(val);
-                        this.value = todayDateStr;
-                        updateFilterDayBadge(todayDateStr);
-                        filterTripsByDate(todayDateStr);
-                        return;
-                    }
+                if (val < todayDateStr) {
+                    showPastDateSweetAlert(val);
+                    this.value = todayDateStr;
+                    updateFilterDayBadge(todayDateStr);
+                    filterTripsByDate(todayDateStr);
+                    return;
                 }
                 filterTripsByDate(this.value);
             });

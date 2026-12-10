@@ -180,7 +180,7 @@
             <!-- Trip Meta -->
             <td style="width: 33%;" class="meta-cell">
                 <div style="font-weight: bold; font-size: 8pt; text-align: right; margin-bottom: 2px;">{{ __('TRIP DETAILS / بيانات الرحلة') }}</div>
-                <div style="text-align: right;"><strong>{{ __('DATE / التاريخ') }}:</strong> {{ $trip->departure_date ? $trip->departure_date->format('d/m/Y') : date('d/m/Y') }}</div>
+                <div style="text-align: right;"><strong>{{ __('DATE / التاريخ') }}:</strong> {{ $trip->departure_date ? $trip->departure_date->format('d/m/Y') : travel_now()->format('d/m/Y') }}</div>
                 <div style="text-align: right; margin-top: 2px;"><strong>{{ __('TIME / الوقت') }}:</strong> {{ $trip->departure_date ? $trip->departure_date->format('h:i:s A') : '07:00:00 PM' }}</div>
                 <div style="text-align: right; margin-top: 2px;"><strong>{{ __('BUS / الحافلة') }}:</strong> <span style="color: #0A6FB7; font-weight: bold;">{{ $trip->bus_number ?: '3285VJA' }}</span> ({{ $trip->bus_name }})</div>
             </td>
@@ -455,7 +455,7 @@
     </table>
 
     <div style="text-align: center; font-size: 6pt; color: #6b7280; margin-top: 3px;">
-        {{ __('Official Bus Trip Manifest & Passenger Statement Sheet') }} &bull; {{ __('Generated on:') }} {{ date('d M Y - h:i A') }} &bull; {{ __('Trip Code:') }} {{ $trip->trip_code }}
+        {{ __('Official Bus Trip Manifest & Passenger Statement Sheet') }} &bull; {{ __('Generated on:') }} {{ travel_now()->format('d M Y - h:i A') }} &bull; {{ __('Trip Code:') }} {{ $trip->trip_code }}
     </div>
 
 </body>

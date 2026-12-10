@@ -153,7 +153,7 @@ class TravelAnalyticsService
             ];
         }
 
-        $todayStr = Carbon::today()->format('Y-m-d');
+        $todayStr = travel_now()->format('Y-m-d');
         $todayStart = $todayStr . ' 00:00:00';
         $todayEnd = $todayStr . ' 23:59:59';
 
