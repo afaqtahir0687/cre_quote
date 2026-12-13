@@ -30,7 +30,7 @@
             margin: 0;
             padding: 0;
             direction: {{ $dir }};
-            line-height: 1.25;
+            line-height: 1.4;
         }
         table {
             width: 100%;
@@ -40,18 +40,18 @@
         /* Header block */
         .header-table td {
             vertical-align: top;
-            padding: 3px 4px;
+            padding: 6px 4px;
         }
         .driver-cell {
             border: 1px solid #1f2937;
             background-color: #f9fafb;
-            padding: 4px 5px;
+            padding: 6px 5px;
             font-size: 7pt;
         }
         .meta-cell {
             border: 1px solid #1f2937;
             background-color: #f9fafb;
-            padding: 4px 5px;
+            padding: 6px 5px;
             font-size: 7pt;
         }
         .center-cell {
@@ -61,7 +61,7 @@
 
         /* Manifest Main Grid Table */
         .manifest-table {
-            margin-top: 5px;
+            margin-top: 8px;
             table-layout: fixed;
             width: 100%;
         }
@@ -70,16 +70,16 @@
             color: #ffffff;
             font-weight: bold;
             text-align: center;
-            padding: 3px 2px;
+            padding: 4.5px 2px;
             border: 0.5px solid #111827;
             font-size: 6.6pt;
-            line-height: 1.15;
+            line-height: 1.3;
         }
         .manifest-table td {
             border: 0.5px solid #4b5563;
-            padding: 2.55px 2.5px;
+            padding: 4px 2.5px;
             font-size: 7.2pt;
-            line-height: 1.22;
+            line-height: 1.4;
             white-space: nowrap;
         }
 
@@ -110,27 +110,27 @@
 
         /* Summary Footer */
         .summary-table {
-            margin-top: 5px;
+            margin-top: 8px;
             font-size: 7.4pt;
         }
         .summary-table td {
             border: 1px solid #1f2937;
-            padding: 3.5px 5px;
+            padding: 5px 5px;
             text-align: center;
             font-weight: bold;
             background-color: #e5e7eb;
         }
 
         .signatures-table {
-            margin-top: 6px;
+            margin-top: 10px;
             font-size: 7pt;
         }
         .signatures-table td {
             border: 0.5px dashed #9ca3af;
-            padding: 3px 4px;
+            padding: 5px 4px;
             text-align: center;
             vertical-align: bottom;
-            height: 31px;
+            height: 36px;
         }
     </style>
 </head>
@@ -454,7 +454,7 @@
         @endif
     </table>
 
-    <div style="text-align: center; font-size: 6pt; color: #6b7280; margin-top: 3px;">
+    <div style="text-align: center; font-size: 6pt; color: #6b7280; margin-top: 6px;">
         {{ __('Official Bus Trip Manifest & Passenger Statement Sheet') }} &bull; {{ __('Generated on:') }} {{ travel_now()->format('d M Y - h:i A') }} &bull; {{ __('Trip Code:') }} {{ $trip->trip_code }}
     </div>
 

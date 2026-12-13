@@ -684,6 +684,8 @@ class TravelBookingController extends Controller
             'default_font' => 'amiri',
             'autoScriptToLang' => true,
             'autoLangToFont' => true,
+            'useSubstitutions' => false,
+            'tempDir' => storage_path('temp'),
         ]);
 
         if (app()->getLocale() === 'ar') {
