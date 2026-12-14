@@ -16,11 +16,23 @@ class AccountsController extends Controller
     }
 
     /**
+     * Get the authenticated user's shop or redirect with error
+     */
+    private function getShopOrRedirect()
+    {
+        $shop = auth()->user()->shop;
+        if (!$shop) {
+            abort(403, __('You do not have a shop assigned. Please contact the administrator.'));
+        }
+        return $shop;
+    }
+
+    /**
      * Accounts Dashboard
      */
     public function index()
     {
-        $shop = auth()->user()->shop;
+        $shop = $this->getShopOrRedirect();
         $today = now()->toDateString();
 
         // Today's profit
@@ -66,7 +78,7 @@ class AccountsController extends Controller
      */
     public function dailyProfits()
     {
-        $shop = auth()->user()->shop;
+        $shop = $this->getShopOrRedirect();
         $profits = DailyProfit::where('shop_id', $shop->id)
             ->orderBy('profit_date', 'desc')
             ->paginate(30);
@@ -79,7 +91,7 @@ class AccountsController extends Controller
      */
     public function createDailyProfit(Request $request)
     {
-        $shop = auth()->user()->shop;
+        $shop = $this->getShopOrRedirect();
         $date = $request->input('date', now()->toDateString());
 
         $profit = DailyProfit::where('shop_id', $shop->id)
@@ -108,7 +120,7 @@ class AccountsController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $shop = auth()->user()->shop;
+        $shop = $this->getShopOrRedirect();
 
         $profit = DailyProfit::updateOrCreate(
             [
@@ -136,7 +148,7 @@ class AccountsController extends Controller
      */
     public function salaryManagement()
     {
-        $shop = auth()->user()->shop;
+        $shop = $this->getShopOrRedirect();
         $employees = Employee::where('shop_id', $shop->id)
             ->where('salary_status', 'active')
             ->orderBy('name')
@@ -155,7 +167,7 @@ class AccountsController extends Controller
      */
     public function createSalaryPayment()
     {
-        $shop = auth()->user()->shop;
+        $shop = $this->getShopOrRedirect();
         $employees = Employee::where('shop_id', $shop->id)
             ->where('salary_status', 'active')
             ->orderBy('name')
@@ -178,7 +190,7 @@ class AccountsController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $shop = auth()->user()->shop;
+        $shop = $this->getShopOrRedirect();
 
         SalaryPayment::create([
             'shop_id' => $shop->id,
@@ -200,7 +212,7 @@ class AccountsController extends Controller
      */
     public function profitLossReport(Request $request)
     {
-        $shop = auth()->user()->shop;
+        $shop = $this->getShopOrRedirect();
         $startDate = $request->input('start_date', now()->startOfMonth()->toDateString());
         $endDate = $request->input('end_date', now()->endOfMonth()->toDateString());
 
