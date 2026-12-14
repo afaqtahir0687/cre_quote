@@ -62,6 +62,12 @@ class EmployeeController extends Controller
             'password' => 'required|string|min:6',
             'permissions' => 'nullable|array',
             'permissions.*' => 'string',
+            'salary_type' => 'nullable|in:monthly,hourly,commission,fixed',
+            'monthly_salary' => 'nullable|numeric|min:0',
+            'hourly_rate' => 'nullable|numeric|min:0',
+            'commission_rate' => 'nullable|numeric|min:0|max:100',
+            'joining_date' => 'nullable|date',
+            'salary_status' => 'nullable|in:active,inactive,on_hold',
         ]);
 
         $shopId = current_shop_id();
@@ -89,6 +95,8 @@ class EmployeeController extends Controller
         // Create employee linked to user
         $validated['user_id'] = $user->id;
         $validated['shop_id'] = $shopId;
+        $validated['salary_type'] = $validated['salary_type'] ?? 'monthly';
+        $validated['salary_status'] = $validated['salary_status'] ?? 'active';
         Employee::create($validated);
 
         return redirect()->route('employees.index')
@@ -137,6 +145,12 @@ class EmployeeController extends Controller
             'password' => 'nullable|string|min:6',
             'permissions' => 'nullable|array',
             'permissions.*' => 'string',
+            'salary_type' => 'nullable|in:monthly,hourly,commission,fixed',
+            'monthly_salary' => 'nullable|numeric|min:0',
+            'hourly_rate' => 'nullable|numeric|min:0',
+            'commission_rate' => 'nullable|numeric|min:0|max:100',
+            'joining_date' => 'nullable|date',
+            'salary_status' => 'nullable|in:active,inactive,on_hold',
         ]);
 
         // Security check: only super_admin or admin can edit an admin account
@@ -177,6 +191,12 @@ class EmployeeController extends Controller
             'name' => $validated['name'],
             'designation' => $validated['designation'],
             'phone' => $validated['phone'] ?? null,
+            'salary_type' => $validated['salary_type'] ?? 'monthly',
+            'monthly_salary' => $validated['monthly_salary'] ?? null,
+            'hourly_rate' => $validated['hourly_rate'] ?? null,
+            'commission_rate' => $validated['commission_rate'] ?? null,
+            'joining_date' => $validated['joining_date'] ?? null,
+            'salary_status' => $validated['salary_status'] ?? 'active',
         ]);
 
         return redirect()->route('employees.index')

@@ -24,6 +24,7 @@ use App\Http\Controllers\SuperAdmin\SubscriptionController as SuperAdminSubscrip
 use App\Http\Controllers\WebsiteController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\AccountsController;
 
 Route::get('/', [WebsiteController::class, 'index'])->name('home');
 Route::get('/services', [WebsiteController::class, 'services'])->name('website.services');
@@ -147,6 +148,18 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('settings', [SettingController::class, 'index'])->name('settings.index')->middleware('admin');
     Route::put('settings', [SettingController::class, 'update'])->name('settings.update')->middleware('admin');
     Route::resource('departments', DepartmentController::class);
+
+    // ================= ACCOUNTS MODULE =================
+    Route::group(['prefix' => 'accounts', 'as' => 'accounts.'], function () {
+        Route::get('/', [AccountsController::class, 'index'])->name('index');
+        Route::get('daily-profits', [AccountsController::class, 'dailyProfits'])->name('daily-profits');
+        Route::get('create-daily-profit', [AccountsController::class, 'createDailyProfit'])->name('create-daily-profit');
+        Route::post('store-daily-profit', [AccountsController::class, 'storeDailyProfit'])->name('store-daily-profit');
+        Route::get('salary-management', [AccountsController::class, 'salaryManagement'])->name('salary-management');
+        Route::get('create-salary-payment', [AccountsController::class, 'createSalaryPayment'])->name('create-salary-payment');
+        Route::post('store-salary-payment', [AccountsController::class, 'storeSalaryPayment'])->name('store-salary-payment');
+        Route::get('profit-loss-report', [AccountsController::class, 'profitLossReport'])->name('profit-loss-report');
+    });
     
     Route::get('system-logs', [SystemLogController::class, 'index'])->name('system_logs.index');
     Route::get('recycle-bin', [App\Http\Controllers\RecycleBinController::class, 'index'])->name('recycle_bin.index');

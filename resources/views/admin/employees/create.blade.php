@@ -53,6 +53,52 @@
                     <small class="text-muted">{{ __('Minimum 6 characters') }}</small>
                 </div>
             </div>
+
+            <!-- Salary Configuration -->
+            <div class="card bg-light mb-3">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-money-bill-wave me-2"></i>{{ __('Salary Configuration') }}</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ __('Salary Type') }}</label>
+                            <select name="salary_type" class="form-select">
+                                <option value="monthly" selected>{{ __('Monthly Fixed') }}</option>
+                                <option value="hourly">{{ __('Hourly Rate') }}</option>
+                                <option value="commission">{{ __('Commission Based') }}</option>
+                                <option value="fixed">{{ __('Fixed Amount') }}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ __('Monthly Salary') }}</label>
+                            <input type="number" step="0.01" name="monthly_salary" class="form-control" value="{{ old('monthly_salary') }}" placeholder="0.00">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ __('Hourly Rate') }}</label>
+                            <input type="number" step="0.01" name="hourly_rate" class="form-control" value="{{ old('hourly_rate') }}" placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ __('Commission Rate (%)') }}</label>
+                            <input type="number" step="0.01" name="commission_rate" class="form-control" value="{{ old('commission_rate') }}" placeholder="0.00">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ __('Joining Date') }}</label>
+                            <input type="date" name="joining_date" class="form-control" value="{{ old('joining_date') }}">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ __('Salary Status') }}</label>
+                            <select name="salary_status" class="form-select">
+                                <option value="active" selected>{{ __('Active') }}</option>
+                                <option value="inactive">{{ __('Inactive') }}</option>
+                                <option value="on_hold">{{ __('On Hold') }}</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
             
             <script>
                 function togglePassword() {

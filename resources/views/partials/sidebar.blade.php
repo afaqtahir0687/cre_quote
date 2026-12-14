@@ -217,6 +217,43 @@
                     </a>
                 </div>
             </div>
+
+            {{-- Accounts Module --}}
+            @php
+                $isAccountsActive = request()->routeIs('accounts.*');
+                $isAccountsDashboard = request()->routeIs('accounts.index');
+                $isDailyProfits = request()->routeIs('accounts.daily-profits');
+                $isSalaryManagement = request()->routeIs('accounts.salary-management') || request()->routeIs('accounts.create-salary-payment');
+                $isProfitLossReport = request()->routeIs('accounts.profit-loss-report');
+            @endphp
+            <div class="menu-item-wrapper">
+                <a href="#menuAccounts" class="sidebar-link sidebar-parent {{ $isAccountsActive ? 'active' : 'collapsed' }}"
+                   data-bs-toggle="collapse" role="button" aria-expanded="{{ $isAccountsActive ? 'true' : 'false' }}" aria-controls="menuAccounts">
+                    <div class="sidebar-parent-label">
+                        <i class="fas fa-chart-pie text-info"></i>
+                        <span>{{ __('Accounts & Finance') }}</span>
+                    </div>
+                    <i class="fas fa-chevron-down sidebar-arrow"></i>
+                </a>
+                <div class="collapse sidebar-submenu {{ $isAccountsActive ? 'show' : '' }}" id="menuAccounts">
+                    <a href="{{ route('accounts.index') }}" class="submenu-link {{ $isAccountsDashboard ? 'active' : '' }}">
+                        <span class="submenu-bullet"></span>
+                        <span>{{ __('Accounts Dashboard') }}</span>
+                    </a>
+                    <a href="{{ route('accounts.daily-profits') }}" class="submenu-link {{ $isDailyProfits ? 'active' : '' }}">
+                        <span class="submenu-bullet"></span>
+                        <span>{{ __('Daily Profits') }}</span>
+                    </a>
+                    <a href="{{ route('accounts.salary-management') }}" class="submenu-link {{ $isSalaryManagement ? 'active' : '' }}">
+                        <span class="submenu-bullet"></span>
+                        <span>{{ __('Salary Management') }}</span>
+                    </a>
+                    <a href="{{ route('accounts.profit-loss-report') }}" class="submenu-link {{ $isProfitLossReport ? 'active' : '' }}">
+                        <span class="submenu-bullet"></span>
+                        <span>{{ __('Profit/Loss Report') }}</span>
+                    </a>
+                </div>
+            </div>
         @endif
 
         @php

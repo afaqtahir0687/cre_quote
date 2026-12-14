@@ -15,6 +15,12 @@ class Employee extends Model
         'designation',
         'phone',
         'user_id',
+        'salary_type',
+        'monthly_salary',
+        'hourly_rate',
+        'commission_rate',
+        'joining_date',
+        'salary_status',
     ];
 
     public function user()
