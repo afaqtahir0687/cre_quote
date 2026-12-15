@@ -23,6 +23,13 @@ class Employee extends Model
         'salary_status',
     ];
 
+    protected $casts = [
+        'joining_date' => 'date',
+        'monthly_salary' => 'decimal:2',
+        'hourly_rate' => 'decimal:2',
+        'commission_rate' => 'decimal:2',
+    ];
+
     public function user()
     {
         return $this->belongsTo(User::class);

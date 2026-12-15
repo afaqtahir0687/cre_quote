@@ -87,7 +87,7 @@
                         </div>
                         <div class="col-md-4 mb-3">
                             <label class="form-label">{{ __('Joining Date') }}</label>
-                            <input type="date" name="joining_date" class="form-control" value="{{ $employee->joining_date ? $employee->joining_date->format('Y-m-d') : '' }}">
+                            <input type="date" name="joining_date" class="form-control" value="{{ $employee->joining_date ? (is_string($employee->joining_date) ? $employee->joining_date : $employee->joining_date->format('Y-m-d')) : '' }}">
                         </div>
                         <div class="col-md-4 mb-3">
                             <label class="form-label">{{ __('Salary Status') }}</label>

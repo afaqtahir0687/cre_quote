@@ -15,12 +15,23 @@ class AccountsController extends Controller
         $this->middleware('auth');
     }
 
+    // Updated: Super admin can access all shops
+
     /**
-     * Get the authenticated user's shop or redirect with error
+     * Get the authenticated user's shop or null (for super admin)
+     * Super admins can access all shops
      */
-    private function getShopOrRedirect()
+    private function getShopOrNull()
     {
-        $shop = auth()->user()->shop;
+        $user = auth()->user();
+
+        // Super admin can access all shops
+        if ($user->isSuperAdmin()) {
+            return null;
+        }
+
+        // Other users must have a shop assigned
+        $shop = $user->shop;
         if (!$shop) {
             abort(403, __('You do not have a shop assigned. Please contact the administrator.'));
         }
@@ -28,39 +39,47 @@ class AccountsController extends Controller
     }
 
     /**
+     * Apply shop filter to query - returns query with shop filter if not super admin
+     */
+    private function applyShopFilter($query, $shop)
+    {
+        if ($shop) {
+            return $query->where('shop_id', $shop->id);
+        }
+        return $query; // Super admin sees all shops
+    }
+
+    /**
      * Accounts Dashboard
      */
     public function index()
     {
-        $shop = $this->getShopOrRedirect();
+        $shop = $this->getShopOrNull();
         $today = now()->toDateString();
 
         // Today's profit
-        $todayProfit = DailyProfit::where('shop_id', $shop->id)
-            ->where('profit_date', $today)
-            ->first();
+        $todayProfitQuery = DailyProfit::where('profit_date', $today);
+        $todayProfit = $this->applyShopFilter($todayProfitQuery, $shop)->first();
 
         // This month's profits
-        $monthlyProfits = DailyProfit::where('shop_id', $shop->id)
-            ->whereMonth('profit_date', now()->month)
-            ->whereYear('profit_date', now()->year)
-            ->get();
+        $monthlyProfitsQuery = DailyProfit::whereMonth('profit_date', now()->month)
+            ->whereYear('profit_date', now()->year);
+        $monthlyProfits = $this->applyShopFilter($monthlyProfitsQuery, $shop)->get();
 
         $totalMonthlyIncome = $monthlyProfits->sum('travel_income') + $monthlyProfits->sum('other_income');
         $totalMonthlyExpenses = $monthlyProfits->sum('total_expenses') + $monthlyProfits->sum('salary_expenses');
         $totalMonthlyNetProfit = $monthlyProfits->sum('net_profit');
 
         // Recent salary payments
-        $recentSalaryPayments = SalaryPayment::with('employee')
-            ->where('shop_id', $shop->id)
+        $recentSalaryPaymentsQuery = SalaryPayment::with('employee');
+        $recentSalaryPayments = $this->applyShopFilter($recentSalaryPaymentsQuery, $shop)
             ->orderBy('payment_date', 'desc')
             ->take(10)
             ->get();
 
         // Employee count with salary
-        $employeesWithSalary = Employee::where('shop_id', $shop->id)
-            ->where('salary_status', 'active')
-            ->count();
+        $employeesWithSalaryQuery = Employee::where('salary_status', 'active');
+        $employeesWithSalary = $this->applyShopFilter($employeesWithSalaryQuery, $shop)->count();
 
         return view('accounts.index', compact(
             'todayProfit',
@@ -78,10 +97,9 @@ class AccountsController extends Controller
      */
     public function dailyProfits()
     {
-        $shop = $this->getShopOrRedirect();
-        $profits = DailyProfit::where('shop_id', $shop->id)
-            ->orderBy('profit_date', 'desc')
-            ->paginate(30);
+        $shop = $this->getShopOrNull();
+        $profitsQuery = DailyProfit::orderBy('profit_date', 'desc');
+        $profits = $this->applyShopFilter($profitsQuery, $shop)->paginate(30);
 
         return view('accounts.daily_profits', compact('profits'));
     }
@@ -91,8 +109,21 @@ class AccountsController extends Controller
      */
     public function createDailyProfit(Request $request)
     {
-        $shop = $this->getShopOrRedirect();
+        $shop = $this->getShopOrNull();
         $date = $request->input('date', now()->toDateString());
+
+        // Super admin needs to select a shop for creating profit
+        if (!$shop) {
+            $selectedShopId = $request->input('shop_id');
+            if (!$selectedShopId) {
+                // Redirect to shop selection or show error
+                return redirect()->back()->with('error', __('Please select a shop to create daily profit.'));
+            }
+            $shop = \App\Models\Shop::find($selectedShopId);
+            if (!$shop) {
+                abort(404, __('Shop not found.'));
+            }
+        }
 
         $profit = DailyProfit::where('shop_id', $shop->id)
             ->where('profit_date', $date)
@@ -103,7 +134,7 @@ class AccountsController extends Controller
             ->whereDate('expense_date', $date)
             ->sum('amount');
 
-        return view('accounts.create_daily_profit', compact('profit', 'date', 'dayExpenses'));
+        return view('accounts.create_daily_profit', compact('profit', 'date', 'dayExpenses', 'shop'));
     }
 
     /**
@@ -118,9 +149,18 @@ class AccountsController extends Controller
             'total_expenses' => 'required|numeric|min:0',
             'salary_expenses' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
+            'shop_id' => 'nullable|exists:shops,id', // Required for super admin
         ]);
 
-        $shop = $this->getShopOrRedirect();
+        $shop = $this->getShopOrNull();
+
+        // Super admin must select a shop
+        if (!$shop) {
+            if (!$request->shop_id) {
+                return redirect()->back()->with('error', __('Please select a shop.'));
+            }
+            $shop = \App\Models\Shop::find($request->shop_id);
+        }
 
         $profit = DailyProfit::updateOrCreate(
             [
@@ -148,14 +188,15 @@ class AccountsController extends Controller
      */
     public function salaryManagement()
     {
-        $shop = $this->getShopOrRedirect();
-        $employees = Employee::where('shop_id', $shop->id)
-            ->where('salary_status', 'active')
+        $shop = $this->getShopOrNull();
+
+        $employeesQuery = Employee::where('salary_status', 'active');
+        $employees = $this->applyShopFilter($employeesQuery, $shop)
             ->orderBy('name')
             ->get();
 
-        $payments = SalaryPayment::with('employee')
-            ->where('shop_id', $shop->id)
+        $paymentsQuery = SalaryPayment::with('employee');
+        $payments = $this->applyShopFilter($paymentsQuery, $shop)
             ->orderBy('payment_date', 'desc')
             ->paginate(30);
 
@@ -167,9 +208,10 @@ class AccountsController extends Controller
      */
     public function createSalaryPayment()
     {
-        $shop = $this->getShopOrRedirect();
-        $employees = Employee::where('shop_id', $shop->id)
-            ->where('salary_status', 'active')
+        $shop = $this->getShopOrNull();
+
+        $employeesQuery = Employee::where('salary_status', 'active');
+        $employees = $this->applyShopFilter($employeesQuery, $shop)
             ->orderBy('name')
             ->get();
 
@@ -190,7 +232,15 @@ class AccountsController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $shop = $this->getShopOrRedirect();
+        $shop = $this->getShopOrNull();
+
+        // Get the employee to determine shop_id
+        $employee = Employee::find($request->employee_id);
+
+        // If super admin, use the employee's shop
+        if (!$shop) {
+            $shop = $employee->shop;
+        }
 
         SalaryPayment::create([
             'shop_id' => $shop->id,
@@ -212,12 +262,12 @@ class AccountsController extends Controller
      */
     public function profitLossReport(Request $request)
     {
-        $shop = $this->getShopOrRedirect();
+        $shop = $this->getShopOrNull();
         $startDate = $request->input('start_date', now()->startOfMonth()->toDateString());
         $endDate = $request->input('end_date', now()->endOfMonth()->toDateString());
 
-        $profits = DailyProfit::where('shop_id', $shop->id)
-            ->whereBetween('profit_date', [$startDate, $endDate])
+        $profitsQuery = DailyProfit::whereBetween('profit_date', [$startDate, $endDate]);
+        $profits = $this->applyShopFilter($profitsQuery, $shop)
             ->orderBy('profit_date')
             ->get();
 

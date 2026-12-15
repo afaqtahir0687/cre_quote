@@ -31,6 +31,22 @@
                             @csrf
                             <input type="hidden" name="profit_date" value="{{ $date }}">
 
+                            @if(auth()->user()->isSuperAdmin())
+                                <div class="row mb-3">
+                                    <div class="col-md-12">
+                                        <label class="form-label">{{ __('Select Shop') }} <span class="text-danger">*</span></label>
+                                        <select name="shop_id" class="form-control" required>
+                                            <option value="">{{ __('-- Select Shop --') }}</option>
+                                            @foreach(\App\Models\Shop::all() as $s)
+                                                <option value="{{ $s->id }}" {{ (isset($shop) && $shop->id == $s->id) ? 'selected' : '' }}>{{ $s->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                            @else
+                                <input type="hidden" name="shop_id" value="{{ $shop->id ?? '' }}">
+                            @endif
+
                             <div class="alert alert-info">
                                 <strong>{{ __('Auto-calculated Expenses from System') }}:</strong> {{ format_currency($dayExpenses) }}
                                 <input type="hidden" name="total_expenses" value="{{ $dayExpenses }}">
